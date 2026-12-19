@@ -1,8 +1,8 @@
 # Database: the engine's store on each device
 
-**Status: Proposed, Dec 17 2026.** Nothing here is built or run by this repo. This is the database design the engine
-will use, written down for the team that builds it. The tables, fields and links are defined in
-[`data-model.md`](data-model.md); the SQL that implements them is [`reference/schema.sql`](reference/schema.sql); the
+**Status: Proposed, Dec 17 2026. Build step 0 done Dec 19:** the database below exists in `engine/` and its rule tests
+pass; no module writes to it yet. The tables, fields and links are defined in [`data-model.md`](data-model.md); the SQL
+that implements them is [`0001_init.sql`](../engine/src/db/migrations/0001_init.sql); the
 modules that own each table are in [`backend-modules.md`](backend-modules.md). If the three ever disagree,
 `data-model.md` wins and the other two are fixed.
 
@@ -32,7 +32,7 @@ modules that own each table are in [`backend-modules.md`](backend-modules.md). I
 
 ## 3. The tables
 
-34 tables in [`reference/schema.sql`](reference/schema.sql). Owner = the engine module that writes it.
+34 tables in [`0001_init.sql`](../engine/src/db/migrations/0001_init.sql). Owner = the engine module that writes it.
 
 | Group                           | Tables                                                                               | Owner              |
 | ------------------------------- | ------------------------------------------------------------------------------------ | ------------------ |
@@ -65,8 +65,8 @@ and the hand back records the version it was enforced against. `hidden_preflight
 - `event_numbered_without_gaps`: `seq` is the next number in its session, from 0.
 - `event_chained`: each event's `prev` is the hash of the one before it (hashes over RFC 8785 canonical JSON).
 - `event_never_edited`, `event_no_delete`: the log is append-only.
-- `event_keeps_session_head` and `session_head_follows_log`: `session.event_count` and `head_hash` always match the log;
-  only the log's own trigger moves them.
+- `session_starts_empty`, `event_keeps_session_head` and `session_head_follows_log`: a session starts with no events,
+  and `session.event_count` and `head_hash` always match the log; only the log's own trigger moves them.
 
 **One of a kind:**
 
@@ -75,17 +75,26 @@ and the hand back records the version it was enforced against. `hidden_preflight
 
 **Across tables:**
 
-- `hand_back_needs_passing_preflight`: a hand back needs a finished, passing check run from the same session on the
-  same `tree_hash`.
+- `hand_back_needs_passing_preflight` and `hand_back_keeps_passing_preflight`: a hand back needs a finished, passing
+  check run from the same session on the same `tree_hash`, when it's written and whenever those fields change.
 - `boundary_answered_once`: a read outside the territory is answered once.
 - `suggestion_never_reopened`: a resolved suggestion stays resolved.
 - `receipt_never_edited`: receipts are stored exactly as the factory sent them.
 
-**Everywhere:** a `*_no_delete` trigger on every table, CHECK lists for every state and kind, `json_valid` on JSON
+**Everywhere:** a `*_no_delete` trigger on every table (with `recursive_triggers` on, so `INSERT OR REPLACE` can't
+delete a row either), CHECK lists for every state and kind, `json_valid` on JSON
 columns, 64-hex checks on hashes, and cross-field CHECKs (an ended run has an end reason, a lease's beat falls between
 taken and expiry).
 
 ## 5. How code uses it
+
+- **Run it:** `npm run db:dev` creates or upgrades the dev database at `engine/.data/dev.sqlite` (ignored by git);
+  `npm run db:dev -- --fresh` starts again empty. The engine ships no data: tests build their own rows
+  (`engine/src/db/fixtures.ts`).
+- **Change it:** add the next numbered file in `engine/src/db/migrations/`, never edit a shipped one, then run
+  `npm run db:schema` to regenerate Drizzle's `schema.ts`. A new value list goes in `values.ts` too.
+- **Write through `db.transact()`**, the only way to write (`engine/src/db/db.ts`). Store functions take its `Tx`, not
+  the database.
 
 - **Each module touches only its own tables** (section 3). Others go through its `index.ts` or an event.
 - **The write path:** open a transaction, check `row_version`, update the row, `append()` the event, commit. See the
@@ -97,15 +106,16 @@ taken and expiry).
 
 ## 6. Tests the database needs
 
-| Test                 | What it proves                                                                                                                                             |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Schema runs          | `reference/schema.sql` applies to an empty database (it does today: 34 tables, 43 triggers)                                                                |
-| Doc and SQL agree    | Every entity and field in `data-model.md`'s diagram has its table and column, and back (0 mismatches today)                                                |
-| Each trigger refuses | A gap in `seq`, a broken `prev`, an edited event, a delete anywhere, a second active lease, a second live driver, a hand back without a passing pre-flight |
-| Drizzle matches SQL  | The Drizzle schema's tables and columns equal the SQL's                                                                                                    |
-| Replay               | Rebuild every session table (all but `command`) from the log; it equals the live tables                                                                    |
-| Migrations           | Each migration runs on a copy of the last release's database with data; a failing one rolls back                                                           |
-| Nothing secret       | After a full demo session, no column holds a token, a key or hidden-test content                                                                           |
+| Test                 | What it proves                                                                                                                                                       | Today                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Schema runs          | The migrations bring an empty database to the latest version: 34 tables, 45 triggers                                                                                 | Built: `db.test.ts`                                                 |
+| Each trigger refuses | A gap or repeat in `seq`, a broken `prev`, an edited event, a delete anywhere, a second active lease, a second live driver, a hand back without a passing pre-flight | Built: `rules.test.ts`                                              |
+| Value lists agree    | Every CHECK list equals its array in `values.ts`                                                                                                                     | Built: `values.test.ts`                                             |
+| Drizzle matches SQL  | `schema.ts` is generated from the migrations and must be current                                                                                                     | Built: `schema.test.ts`                                             |
+| Migrations           | A database with data is copied before an upgrade; a failing migration rolls back                                                                                     | Built: `db.test.ts`. Run on a real release's copy once there is one |
+| Doc and SQL agree    | Every entity and field in `data-model.md`'s diagram has its table and column, and back                                                                               | To build                                                            |
+| Replay               | Rebuild every session table (all but `command`) from the log; it equals the live tables                                                                              | To build with `sessions`                                            |
+| Nothing secret       | After a full demo session, no column holds a token, a key or hidden-test content                                                                                     | To build with the first modules                                     |
 
 ## 7. Open questions
 

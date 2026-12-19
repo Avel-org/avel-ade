@@ -14,6 +14,14 @@ export default defineConfig({
   // Monaco is one big chunk by design (it ships with the desktop app, loaded from disk).
   build: { chunkSizeWarningLimit: 6000 },
   test: {
+    // The UI's tests (jsdom) and the engine's (engine/vitest.config.ts, Node) run together.
+    projects: [
+      {
+        extends: true,
+        test: { name: 'ui', include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'] },
+      },
+      './engine',
+    ],
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     // Monaco needs a real browser; tests use a stand-in (src/test/monaco-stub.tsx).

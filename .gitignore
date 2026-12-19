@@ -40,3 +40,6 @@ CLAUDE.local.md
 
 # alignment reports from the alignment skill
 .alignment/
+
+# the engine's dev database (npm run db:dev) and its upgrade backups
+engine/.data/

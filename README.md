@@ -10,7 +10,7 @@ invented.
 
 ## Requirements
 
-- Node 22 or later (see `.nvmrc`) and npm
+- Node 22.18 or later (see `.nvmrc`) and npm. The engine uses Node's built-in SQLite, so there's no database to install
 - Windows, macOS or Linux (WSL works)
 
 ## Run it
@@ -22,6 +22,8 @@ npm run check     # typecheck, lint, test, build: must pass before any change is
 npm run check:quick  # typecheck, lint, and the tests for what changed: a fast loop while working
 npm run format    # Prettier, with Tailwind classes sorted
 npm run glass     # rebuild the glass table after changing a theme or a wallpaper
+npm run db:dev    # create or upgrade the engine's dev database (engine/.data/dev.sqlite); -- --fresh starts empty
+npm run db:schema # regenerate engine/src/db/schema.ts after adding a migration
 ```
 
 | Open                                     | You see                                                                     |
@@ -46,6 +48,7 @@ npm run glass     # rebuild the glass table after changing a theme or a wallpape
 | Motion       | `border-beam`, through `components/beam.tsx`, in the Signal themes only                                    |
 | Marks        | `@lobehub/icons-static-svg` for the tools' and models' marks, through `components/brand/provider-icon.tsx` |
 | Tests        | Vitest, Testing Library, jsdom                                                                             |
+| Engine DB    | SQLite through Node's built-in `node:sqlite`, Drizzle 1.0 RC (pinned) for typed queries; in `engine/`      |
 | Lint, format | oxlint, Prettier + prettier-plugin-tailwindcss                                                             |
 
 Every dependency is pinned to an exact version. `npx shadcn add <component>` works: `components.json` is set up.
@@ -78,6 +81,8 @@ src/
   test/                 test setup, the Monaco stand-in, renderApp()
   styles/app.css        Tailwind entry and every token
 scripts/glass/          works out the glass table (npm run glass)
+engine/                 the engine (npm workspace @avel/engine). Built so far: src/db (migrations, the only write path
+                        db.transact(), value lists, generated Drizzle schema) and src/kernel (ids, clock, Result, logger)
 docs/                   the dev guide, frontend, backend, factory alignment and database specs, the data model
 ```
 

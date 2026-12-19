@@ -1,13 +1,15 @@
--- Reference schema for the engine's database: Proposed, not run by anything in this repo.
--- It becomes engine/src/db/migrations/0001_init.sql when the engine is built (docs/backend-modules.md, build step 0).
--- Every table, column and link here matches the diagram in docs/data-model.md; docs/database.md explains the design.
+-- Migration 0001: the engine's database. This file is the definition; engine/src/db/schema.ts is generated from it
+-- (npm run db:schema) and a test fails if the two drift. Every table, column and link matches the diagram in
+-- docs/data-model.md; docs/database.md explains the design. Migrations are forward only: change the database with a new
+-- numbered file, never by editing this one once it has shipped.
 --
 -- Conventions, kept by every table:
 --   STRICT tables, so a column only ever holds its declared type. Key columns are NOT NULL (SQLite doesn't imply it).
 --   Ids are UUIDv7 text. Times are whole milliseconds since 1970 UTC (`*_at`). Money is whole micros.
 --   Booleans are 0 or 1. Hashes are 64 lowercase hex characters. Allowed values are the CHECK lists below; in code
 --   they become `as const` arrays in engine/src/db/values.ts, with a test that the two agree.
---   Nothing is deleted: every table refuses DELETE (triggers at the end). Ending something is a state.
+--   Nothing is deleted: every table refuses DELETE (triggers at the end). Ending something is a state. The engine opens
+--   the database with recursive_triggers on, so INSERT OR REPLACE (which deletes the row it replaces) is refused too.
 --   The event log also refuses UPDATE, and checks its own numbering and hash chain.
 
 -- ---------------------------------------------------------------- the factory's records (read-only copies)
@@ -61,11 +63,13 @@ CREATE TABLE territory_rule (
   PRIMARY KEY (module_id, kind, pattern)
 ) STRICT;
 
+-- Test ids such as M4-s2 are unique within a module, not across missions (two missions can each have an M4).
 CREATE TABLE acceptance_test (
-  id        TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'M[1-9]*-s[1-9]*'),
   module_id TEXT NOT NULL REFERENCES work_order (module_id),
+  id        TEXT NOT NULL CHECK (id GLOB 'M[1-9]*-s[1-9]*'),
   text      TEXT NOT NULL,
-  path      TEXT NOT NULL
+  path      TEXT NOT NULL,
+  PRIMARY KEY (module_id, id)
 ) STRICT;
 
 CREATE TABLE lease (
@@ -397,11 +401,13 @@ CREATE TABLE check_result (
 
 CREATE TABLE test_result (
   check_run_id TEXT NOT NULL REFERENCES check_run (id),
-  test_id      TEXT NOT NULL REFERENCES acceptance_test (id),
+  module_id    TEXT NOT NULL,
+  test_id      TEXT NOT NULL,
   result       TEXT NOT NULL CHECK (result IN ('pass', 'fail', 'not_run')),
   message      TEXT,
   location     TEXT,
-  PRIMARY KEY (check_run_id, test_id)
+  PRIMARY KEY (check_run_id, test_id),
+  FOREIGN KEY (module_id, test_id) REFERENCES acceptance_test (module_id, id)
 ) STRICT;
 
 CREATE TABLE review (
@@ -493,6 +499,13 @@ BEGIN
   UPDATE session SET event_count = NEW.seq + 1, head_hash = NEW.hash WHERE id = NEW.session_id;
 END;
 
+-- A session starts with an empty log; only the log's own trigger moves its head after that.
+CREATE TRIGGER session_starts_empty BEFORE INSERT ON session
+WHEN NEW.event_count <> 0 OR NEW.head_hash IS NOT NULL
+BEGIN
+  SELECT RAISE(ABORT, 'session: starts with no events; event_count and head_hash follow the log');
+END;
+
 CREATE TRIGGER event_never_edited BEFORE UPDATE ON event
 BEGIN
   SELECT RAISE(ABORT, 'event: the log is append-only');
@@ -510,6 +523,17 @@ END;
 
 -- Hand back needs a passing pre-flight from the same session, on the same code.
 CREATE TRIGGER hand_back_needs_passing_preflight BEFORE INSERT ON hand_back
+WHEN NOT EXISTS (
+  SELECT 1 FROM check_run c
+  WHERE c.id = NEW.check_run_id AND c.session_id = NEW.session_id
+    AND c.state = 'done' AND c.passed = 1 AND c.tree_hash = NEW.tree_hash
+)
+BEGIN
+  SELECT RAISE(ABORT, 'hand_back: needs a passing pre-flight on the same code (tree_hash)');
+END;
+
+-- ...and keeps that rule when its pre-flight, code or session is changed later.
+CREATE TRIGGER hand_back_keeps_passing_preflight BEFORE UPDATE OF check_run_id, tree_hash, session_id ON hand_back
 WHEN NOT EXISTS (
   SELECT 1 FROM check_run c
   WHERE c.id = NEW.check_run_id AND c.session_id = NEW.session_id
