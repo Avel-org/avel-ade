@@ -1,0 +1,8 @@
+src/routeTree.gen.ts
+dist
+package-lock.json
+.github
+src/features/glass/glass-table.json
+
+# third-party skills, kept as they came (skills-lock.json)
+.claude/skills

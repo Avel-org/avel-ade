@@ -1,0 +1,63 @@
+{
+  "name": "avel-ade",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "AVEL ADE: an agentic development environment where agents propose, tests decide, and work leaves only with proof.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint src scripts",
+    "typecheck": "tsc -b",
+    "preview": "vite preview",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:changed": "vitest run --changed --passWithNoTests",
+    "check": "tsc -b && oxlint src scripts && vitest run && vite build",
+    "check:quick": "tsc -b && oxlint src scripts && vitest run --changed --passWithNoTests",
+    "glass": "node scripts/glass/table.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "@lobehub/icons-static-svg": "1.107.0",
+    "@monaco-editor/react": "4.7.0",
+    "@tanstack/react-router": "1.171.0",
+    "border-beam": "1.4.1",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "cmdk": "1.1.1",
+    "lucide-react": "1.93.0",
+    "monaco-editor": "0.58.0",
+    "radix-ui": "1.8.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/router-plugin": "1.170.1",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "jsdom": "31.3.0",
+    "oxlint": "1.98.0",
+    "prettier": "3.10.3",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "tailwindcss": "4.3.5",
+    "tw-animate-css": "1.5.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "dompurify": "3.5.1"
+  }
+}

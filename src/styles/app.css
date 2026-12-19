@@ -1,0 +1,1201 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+  AVEL's tokens under shadcn's names, so every shadcn component works as-is and looks like AVEL.
+  Two names to keep straight:
+  - shadcn's `accent` is a hover/selected surface. It is NOT AVEL's accent.
+  - AVEL's accent is `needs`: it means "needs you" and nothing else (see AGENTS.md).
+  A theme sets only the base surfaces, lines and text below; everything else follows from them (src/features/themes/themes.ts).
+*/
+:root {
+  --radius: 0.5rem;
+
+  /* base (a theme may set these). AVEL light is one tone: a single cool near-white for the page, panels, keys and wells
+     alike. Nothing is told apart by a second grey; parts stand up or sink in by their hairline and shadow (the depth
+     below), and only a state (hover, selected, the current line) takes a tint. Its undertone is AVEL dark's. */
+  --background: #fafbfc;
+  --card: var(--background);
+  --key: #fafbfc;
+  --well: #fafbfc;
+  --accent: #eceef2;
+  --slider: #fafbfc;
+  --line-row: #e7eaee;
+  --border: #d8dce2;
+  --input: #cbd0d7;
+  --foreground: #15181c;
+  --foreground-2: #363b42;
+  --muted-foreground: #545a63;
+  --dim: #5f656e;
+  --lamp-off: #d9dde3;
+  --lamp-live: #2b3036;
+
+  /* signals: ok and destructive never change. A theme may recolour needs and the LCD into its own palette (Signal does), never their meaning */
+  /* needs is instrument amber: the attention lamp on a panel. Ring and lamp #C27A00 (3.3:1, a non-text part), text
+     #8A5600 (5.9:1 on the page, 5.5:1 on its wash). */
+  --needs: #c27a00;
+  --needs-foreground: #8a5600;
+  --needs-wash: #fbf1de;
+  --ok: #3e9a3a;
+  --ok-foreground: #286b25;
+  --destructive: #c7283b;
+  --destructive-foreground: #b0233a;
+  --lcd: #fafbfc;
+  --lcd-foreground: #15181c;
+
+  /* the terminal is dark in every theme; a theme may shift its background within dark (Signal: navy), never its text colours */
+  --term: #0b0d10;
+  --term-foreground: #e9ebec;
+  --term-ok: #62cb55;
+  --term-bad: #ff6b70;
+  --term-dim: #a7adb3;
+
+  /* instrument depth */
+  /* One tone, so depth does the work: a key has a lit top edge, a hairline and a short shadow; a well has an inner
+     hairline and a soft inner shade; a floating surface a hairline and a wide soft shadow. */
+  --depth-key:
+    inset 0 1px 0 #ffffff, 0 0 0 1px #d5d9df, 0 1px 2px rgb(24 34 48 / 0.08), 0 2px 6px -2px rgb(24 34 48 / 0.08);
+  --depth-pressed: inset 0 1px 3px rgb(24 34 48 / 0.16), 0 0 0 1px #d0d5dc;
+  --depth-inset: inset 0 0 0 1px #dde1e6, inset 0 1px 2px rgb(24 34 48 / 0.07);
+  --depth-raised: 0 0 0 1px #e1e4e9, 0 1px 2px rgb(24 34 48 / 0.04), 0 6px 16px -8px rgb(24 34 48 / 0.12);
+  --depth-lcd: inset 0 0 0 1px #dde1e6, inset 0 1px 3px rgb(24 34 48 / 0.1);
+  --depth-popover: 0 12px 32px -8px rgb(24 34 48 / 0.18), 0 0 0 1px #dfe3e8;
+  --glow-needs: 0 0 0 3px rgb(194 122 0 / 0.14);
+
+  /* derived: shadcn's names */
+  --card-foreground: var(--foreground);
+  --popover: var(--key);
+  --popover-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary: var(--key);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--well);
+  --accent-foreground: var(--foreground);
+  --ring: var(--muted-foreground);
+}
+
+.dark {
+  /* AVEL dark is one tone too: one deep graphite for everything (not black: shadows still need room below it), depth
+     by hairline, top light and shadow. Text is eased a notch off white so it doesn't glare over a long session. */
+  --background: #0f1216;
+  --card: var(--background);
+  --key: #0f1216;
+  --well: #0f1216;
+  --accent: #1d2228;
+  --slider: #0f1216;
+  --line-row: #20252c;
+  --border: #2a3038;
+  --input: #353c45;
+  --foreground: #e6e8ea;
+  --foreground-2: #c6cacf;
+  --muted-foreground: #a3a9b0;
+  --dim: #8f949a;
+  --lamp-off: #30353c;
+  --lamp-live: #c3c8cc;
+
+  --needs: #ffb547;
+  --needs-foreground: #ffb547;
+  --needs-wash: #2a1f0e;
+  --ok: #62cb55;
+  --ok-foreground: #62cb55;
+  --destructive: #ff5a5f;
+  --destructive-foreground: #ff6b70;
+  --lcd: #0f1216;
+  --lcd-foreground: #c3c8cc;
+
+  --depth-key: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 1px #272d35, 0 1px 0 #000000, 0 2px 6px rgb(0 0 0 / 0.6);
+  --depth-pressed: inset 0 1px 3px rgb(0 0 0 / 0.75), 0 0 0 1px #22272e;
+  --depth-inset: inset 0 0 0 1px #22272e, inset 0 1px 3px rgb(0 0 0 / 0.6);
+  --depth-raised: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px #22272e, 0 8px 20px -10px rgb(0 0 0 / 0.7);
+  --depth-lcd: inset 0 0 0 1px #22272e, inset 0 1px 4px rgb(0 0 0 / 0.65);
+  --depth-popover: 8px 16px 40px rgb(0 0 0 / 0.7), 0 0 0 1px #2f363e;
+  --glow-needs: 0 0 0 3px rgb(255 181 71 / 0.14);
+}
+
+/* Code colours for the light themes: calm inks for white and paper, every one at least 4.5:1 on the current line too.
+   Dark themes use Monaco's own unless they set theirs (Signal does, further down). */
+html:not(.dark) {
+  --syn-keyword: #2b53a8;
+  --syn-type: #6a47a3;
+  --syn-ident: #15181c;
+  --syn-punct: #4f5763;
+  --syn-string: #9a4317;
+  --syn-number: #0e6e4c;
+  --syn-regexp: #9c3363;
+}
+
+/* Motion tokens: three speeds and two curves, used by every transition and animation (src/motion.test.ts keeps raw
+   timings out of components). quick: feedback and in-place changes (hover, press, a pill's words, a popover).
+   move: something arriving (a panel, a sheet, a page, a notice). exit: something leaving, about two-thirds of move,
+   so closing never feels heavier than opening. Arrivals decelerate into place; exits accelerate away.
+   EXIT_MS in src/lib/motion.ts must equal --motion-exit (tested). One-time moments keep their own pace on purpose:
+   the welcome's assembly, the blueprint drawing in, the verified stamp, the skeleton sheen, Signal's light, and the agent characters' blink,
+   reading, hop and cheer. */
+:root {
+  --motion-quick: 120ms;
+  --motion-move: 200ms;
+  --motion-exit: 140ms;
+  --motion-enter-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-exit-ease: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@theme inline {
+  /* The type scale. Use these, never a hand-typed size (src/primitives.test.ts): label 11px for short uppercase mono
+     labels and readouts only (capitals at 11 read as large as lowercase 12); xs 12px is the smallest for words;
+     ui 13px is the body of dense UI (panes, lists, forms); sm 14px and up from Tailwind for headings and figures. */
+  --text-label: 11px;
+  --text-label--line-height: 1rem;
+  --text-ui: 13px;
+  --text-ui--line-height: 1.25rem;
+  --ease-enter: var(--motion-enter-ease);
+  --ease-exit: var(--motion-exit-ease);
+  --default-transition-duration: var(--motion-quick);
+  --default-transition-timing-function: var(--motion-enter-ease);
+  --font-sans: 'Geist Variable', system-ui, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, Menlo, monospace;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-foreground-2: var(--foreground-2);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-dim: var(--dim);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-key: var(--key);
+  --color-well: var(--well);
+  --color-slider: var(--slider);
+  --color-line-row: var(--line-row);
+  --color-lamp-off: var(--lamp-off);
+  --color-lamp-live: var(--lamp-live);
+  --color-needs: var(--needs);
+  --color-needs-foreground: var(--needs-foreground);
+  --color-needs-wash: var(--needs-wash);
+  --color-ok: var(--ok);
+  --color-ok-foreground: var(--ok-foreground);
+  --color-term: var(--term);
+  --color-term-foreground: var(--term-foreground);
+  --color-term-ok: var(--term-ok);
+  --color-term-bad: var(--term-bad);
+  --color-term-dim: var(--term-dim);
+  --color-lcd: var(--lcd);
+  --color-lcd-foreground: var(--lcd-foreground);
+
+  --shadow-key: var(--depth-key);
+  --shadow-pressed: var(--depth-pressed);
+  --shadow-inset: var(--depth-inset);
+  --shadow-raised: var(--depth-raised);
+  --shadow-lcd: var(--depth-lcd);
+  --shadow-popover: var(--depth-popover);
+  --shadow-needs: var(--glow-needs);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #root {
+    @apply h-full;
+  }
+  body {
+    @apply bg-background font-sans text-sm text-foreground antialiased;
+  }
+  /* Selected text in the theme's ink, never the accent; the caret in ink; thin scrollbars that take the theme. */
+  ::selection {
+    background-color: color-mix(in srgb, var(--foreground) 16%, transparent);
+  }
+  input,
+  textarea {
+    caret-color: var(--foreground);
+  }
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--foreground) 22%, transparent) transparent;
+  }
+  /* Silkscreen labels on the panels and small caps labels: uppercase at 14px or less takes about 0.05em. */
+  .tracking-label {
+    letter-spacing: 0.06em;
+  }
+  /* Headings wrap into even lines; paragraphs keep a lone word off their last line. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+  /* Numbers that change (counts, times, readouts) keep one width per digit, so nothing shifts as they tick. */
+  time,
+  output,
+  [data-slot='lcd'],
+  [data-slot='badge'] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Timing for tw-animate's enter and exit (animate-in, animate-out), from the tokens above. */
+@utility motion-enter {
+  --tw-animation-duration: var(--motion-move);
+  --tw-ease: var(--motion-enter-ease);
+}
+@utility motion-enter-quick {
+  --tw-animation-duration: var(--motion-quick);
+  --tw-ease: var(--motion-enter-ease);
+}
+@utility motion-exit {
+  --tw-animation-duration: var(--motion-exit);
+  --tw-ease: var(--motion-exit-ease);
+  pointer-events: none;
+}
+
+/* Still (and the system's reduce motion): everything lands at once. The iteration count matters: an endless
+   animation squeezed to 0.01 ms would flicker through its frames instead of stopping. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* The Motion setting (src/lib/motion.ts): Still is the same as the system's reduce motion. */
+html[data-motion='still'] *,
+html[data-motion='still'] ::before,
+html[data-motion='still'] ::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+/* Subtle: things still fade in and out, but nothing travels or grows. */
+html[data-motion='subtle'] * {
+  --tw-enter-translate-x: 0 !important;
+  --tw-enter-translate-y: 0 !important;
+  --tw-exit-translate-x: 0 !important;
+  --tw-exit-translate-y: 0 !important;
+  --tw-enter-scale: 1 !important;
+  --tw-exit-scale: 1 !important;
+}
+
+/* The lamp (components/instruments.tsx): a glass bead lit from inside. Lit lamps get a soft, steady halo in their own
+   colour; an unlit one is recessed dark glass. No lamp ever pulses. Signal adds its own glow further down. */
+[data-slot='led'] {
+  --lamp: var(--lamp-off);
+  background: radial-gradient(
+    circle at 34% 30%,
+    color-mix(in srgb, var(--lamp), #fff 22%) 0 16%,
+    color-mix(in srgb, var(--lamp), #000 8%) 58%,
+    color-mix(in srgb, var(--lamp), #000 30%) 100%
+  );
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.3);
+}
+[data-slot='led'][data-state='live'] {
+  --lamp: var(--lamp-live);
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.25);
+}
+[data-slot='led'][data-state='ok'] {
+  --lamp: var(--ok);
+}
+[data-slot='led'][data-state='bad'] {
+  --lamp: var(--destructive);
+}
+[data-slot='led'][data-state='needs'] {
+  --lamp: var(--needs);
+}
+[data-slot='led']:is([data-state='ok'], [data-state='bad'], [data-state='needs']) {
+  background: radial-gradient(
+    circle at 34% 30%,
+    color-mix(in srgb, var(--lamp), #fff 62%) 0 14%,
+    var(--lamp) 50%,
+    color-mix(in srgb, var(--lamp), #000 22%) 100%
+  );
+  box-shadow:
+    inset 0 0 0 0.5px rgb(0 0 0 / 0.18),
+    0 0 0 1.5px color-mix(in srgb, var(--lamp) 16%, transparent),
+    0 0 6px 0.5px color-mix(in srgb, var(--lamp) 45%, transparent);
+}
+
+/* On a light page a dark rim makes a lit lamp look muddy: keep the rim close to the lamp's own colour. */
+html:not(.dark) [data-slot='led']:is([data-state='ok'], [data-state='bad'], [data-state='needs']) {
+  background: radial-gradient(
+    circle at 34% 30%,
+    color-mix(in srgb, var(--lamp), #fff 68%) 0 16%,
+    color-mix(in srgb, var(--lamp), #fff 8%) 52%,
+    color-mix(in srgb, var(--lamp), #000 8%) 100%
+  );
+}
+
+@layer components {
+  /* Lines the agent would change: outlined, lightly filled, until you decide. Monaco needs plain classes. */
+  .avel-idea {
+    background: color-mix(in srgb, var(--foreground) 6%, transparent);
+    box-shadow:
+      inset 1px 0 0 var(--input),
+      inset -1px 0 0 var(--input);
+  }
+  .avel-idea-first {
+    box-shadow:
+      inset 1px 0 0 var(--input),
+      inset -1px 0 0 var(--input),
+      inset 0 1px 0 var(--input);
+  }
+  .avel-idea-last {
+    box-shadow:
+      inset 1px 0 0 var(--input),
+      inset -1px 0 0 var(--input),
+      inset 0 -1px 0 var(--input);
+  }
+  .avel-idea-first.avel-idea-last {
+    box-shadow: inset 0 0 0 1px var(--input);
+  }
+
+  /*
+    The thought cloud: a rounded bubble with a few puffs at its two ends, and two small bubbles rising to the lines
+    it would change. The shape is cut with a mask on an inner span; the outline and shadow are filters on its parent,
+    so they follow the shape exactly and never touch the text or keys.
+  */
+  .cloud {
+    --cloud: color-mix(in srgb, var(--foreground) 9%, var(--background));
+    position: relative;
+    isolation: isolate;
+    height: 60px;
+    padding: 0 28px;
+  }
+  .cloud-shape {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    filter: drop-shadow(0 0 0.6px var(--muted-foreground)) drop-shadow(0 0 0.6px var(--muted-foreground))
+      drop-shadow(0 3px 6px rgb(0 0 0 / 0.18));
+  }
+  .cloud-shape > span {
+    position: absolute;
+    inset: 0;
+    background: var(--cloud);
+    mask:
+      linear-gradient(#000 0 0) 50% 50% / calc(100% - 36px) calc(100% - 24px) no-repeat,
+      radial-gradient(circle 18px at 18px 50%, #000 97%, #0000),
+      radial-gradient(circle 18px at calc(100% - 18px) 50%, #000 97%, #0000),
+      radial-gradient(circle 17px at 40px 18px, #000 97%, #0000),
+      radial-gradient(circle 14px at 68px 15px, #000 97%, #0000),
+      radial-gradient(circle 11px at 92px 16px, #000 97%, #0000),
+      radial-gradient(circle 16px at calc(100% - 42px) 42px, #000 97%, #0000),
+      radial-gradient(circle 12px at calc(100% - 70px) 45px, #000 97%, #0000);
+  }
+  .cloud-shape > i {
+    position: absolute;
+    border-radius: 9999px;
+    background: var(--cloud);
+  }
+  .cloud-shape > i:nth-of-type(1) {
+    left: 14px;
+    top: -5px;
+    width: 9px;
+    height: 9px;
+  }
+  .cloud-shape > i:nth-of-type(2) {
+    left: 6px;
+    top: -13px;
+    width: 5px;
+    height: 5px;
+  }
+}
+
+/*
+  Glass. Unlayered on purpose: it must win over the panels' own bg-* utilities while it's on.
+  - The wallpaper sits on a fixed backdrop under a dimming layer and a vignette (idea 4).
+  - Panels are "clear" (bars, side panels) or "frost" (what you read): --a is their opacity, looked up in
+    src/features/glass/glass-table.json so text keeps 7:1 and secondary text 5:1 over the wallpaper (ideas 1, 3). --a-focus is a little
+    more solid, for the panel you're working in (idea 8).
+  - Blur 30px + saturate 140% turns the wallpaper into colour (2); an edge light, a hairline and a wide soft shadow
+    make it read as glass (5); a faint grain stops banding (6). Menus and popovers are more solid than panels (9).
+  - Fallbacks (10): reduced transparency, or no backdrop-filter, makes every panel solid.
+*/
+:root {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --glass-scrim: #ffffff;
+  --glass-edge: rgb(255 255 255 / 0.7);
+  --glass-line: rgb(0 0 0 / 0.08);
+  --glass-shadow: 0 12px 32px -16px rgb(0 0 0 / 0.25);
+}
+.dark {
+  --glass-scrim: #000000;
+  --glass-edge: rgb(255 255 255 / 0.09);
+  --glass-line: rgb(0 0 0 / 0.55);
+  --glass-shadow: 0 16px 40px -18px rgb(0 0 0 / 0.7);
+}
+
+.glass-backdrop {
+  display: none;
+}
+html[data-glass='wallpaper'] .glass-backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+html[data-glass] .glass-backdrop::before,
+html[data-glass] .glass-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+/* The wallpaper (night art in dark themes, daylight art in light ones), toned as the glass table says. */
+html[data-glass] .glass-backdrop::before {
+  background: var(--wallpaper-day) center / cover no-repeat;
+  filter: brightness(var(--wp-b, 1)) contrast(var(--wp-c, 1));
+  transition: filter var(--motion-move) var(--motion-enter-ease);
+}
+html.dark[data-glass] .glass-backdrop::before {
+  background-image: var(--wallpaper-night);
+}
+/* The dimming layer and the vignette. */
+html[data-glass] .glass-backdrop::after {
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 55%, color-mix(in srgb, var(--glass-scrim) 35%, transparent)),
+    color-mix(in srgb, var(--glass-scrim) calc(var(--glass-dim, 0.2) * 100%), transparent);
+}
+
+html[data-glass],
+html[data-glass] body {
+  background: transparent;
+}
+html[data-glass] .desk-main {
+  gap: 6px;
+  padding: 0 6px;
+  border-color: transparent;
+}
+
+html[data-glass] [data-glass-surface] {
+  --a-now: var(--a);
+  /* The text halo: stacked glows of the background colour behind every letter, so text reads while the panel stays
+     clear. The table counts it (HALO_COVER in src/features/glass/glass.ts). Glass text is a touch heavier, too. */
+  --halo: color-mix(in srgb, var(--background) 80%, transparent);
+  position: relative;
+  background-color: color-mix(in srgb, var(--background) calc(var(--a-now) * 100%), transparent);
+  background-image: var(--grain);
+  backdrop-filter: blur(var(--glass-blur, 14px)) saturate(140%);
+  transition:
+    background-color var(--motion-move) var(--motion-enter-ease),
+    opacity var(--motion-move) var(--motion-enter-ease);
+  /* The layers come from HALO_LAYERS in src/features/glass/glass.ts (one definition). */
+  text-shadow: var(--halo-ui);
+  font-weight: 450;
+}
+/* Code gets the two-layer halo, so letters stay crisp. */
+html[data-glass] [data-glass-surface] .monaco-editor .view-lines {
+  text-shadow: var(--halo-code);
+  font-weight: 450;
+}
+
+/* No solid islands: wells, keys, bubbles, the cloud and the terminal are frosted too, each strong enough for its
+   own text. The terminal stays dark in every theme, with its own dark halo. */
+html[data-glass] [data-glass-surface] .bg-well {
+  background-color: color-mix(in srgb, var(--well) 60%, transparent);
+  backdrop-filter: blur(var(--glass-blur, 14px));
+}
+html[data-glass] [data-glass-surface] .bg-key {
+  background-color: color-mix(in srgb, var(--key) 78%, transparent);
+}
+html[data-glass] [data-glass-surface] .bg-accent {
+  background-color: color-mix(in srgb, var(--accent) 75%, transparent);
+}
+html[data-glass] [data-glass-surface] .bg-term {
+  --halo: color-mix(in srgb, var(--term) 80%, transparent);
+  background-color: color-mix(in srgb, var(--term) 86%, transparent);
+  backdrop-filter: blur(var(--glass-blur, 14px));
+}
+html[data-glass] .cloud-shape > span {
+  background-color: color-mix(in srgb, var(--cloud) 85%, transparent);
+  backdrop-filter: blur(var(--glass-blur, 14px));
+}
+
+/* Each surface's opacity comes from the glass table (src/features/glass/glass-table.json, set by use-glass.ts). */
+html[data-glass] [data-glass-surface='clear'] {
+  --a: var(--glass-clear, 0.2);
+  --a-focus: var(--glass-clear-focus, 0.55);
+}
+html[data-glass] [data-glass-surface='frost'] {
+  --a: var(--glass-frost, 0.4);
+  --a-focus: var(--glass-frost-focus, 0.72);
+  backdrop-filter: blur(calc(var(--glass-blur, 14px) * 1.5)) saturate(140%);
+}
+/* Peek: hold the eye button to see the whole wallpaper. */
+html[data-glass-peek] [data-glass-surface] {
+  opacity: 0.04;
+}
+html[data-glass] [data-glass-surface]:focus-within {
+  --a-now: var(--a-focus);
+}
+/* Panels float as sheets: rounded, lit along the top edge, held by a hairline and a soft shadow. Bars stay flat. */
+html[data-glass] [data-glass-surface][data-glass-sheet] {
+  border-radius: var(--radius-xl);
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 0 0 1px var(--glass-line),
+    var(--glass-shadow);
+}
+html[data-glass] [data-glass-surface]:not([data-glass-sheet]) {
+  box-shadow: inset 0 -1px 0 var(--glass-line);
+}
+
+/* Deeper layers are more solid: menus, lists and tips at 92 %, with a heavier blur. */
+html[data-glass] [data-slot='dropdown-menu-content'],
+html[data-glass] [data-slot='select-content'],
+html[data-glass] [data-slot='popover-content'],
+html[data-glass] [data-slot='tooltip-content'],
+html[data-glass] [data-slot='sheet-content'],
+html[data-glass] [data-slot='command-dialog'] {
+  background-color: color-mix(in srgb, var(--popover) 92%, transparent);
+  background-image: var(--grain);
+  backdrop-filter: blur(56px) saturate(150%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-glass] [data-glass-surface],
+  html[data-glass] [data-slot$='-content'] {
+    background-color: var(--background);
+    backdrop-filter: none;
+    text-shadow: none;
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  html[data-glass] [data-glass-surface] {
+    background-color: var(--background);
+  }
+}
+
+/* The receipt ticket: paper in every theme, with a torn bottom edge, so it reads as the factory's document. */
+.receipt-ticket {
+  background: #f4f1e8;
+  color: #1d1b16;
+  /* the stamp's inks: fixed, because the paper is the same in every theme */
+  --stamp-ok: #1f7a3a;
+  --stamp-bad: #b3261e;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+  padding-bottom: 1.5rem;
+}
+
+/*
+  Signal (dark and light): a late-2000s console dashboard in deep blue. Its base colours come from themes.ts like any
+  theme; below are the surface details only it has. New tokens, set only while a Signal theme is on:
+    --sig-glow    the theme's blue, as RGB channels, for edge glows, lit lamps and the row band
+    --sig-sheen   one glassy highlight across the top of a raised key
+    --sig-band    the band of light that runs across a hovered or current row
+    --sig-lcd     the glow on LCD readouts
+    --sig-edge    the lit top edge of a panel
+    --sig-halo    the soft light around the primary key, the chosen segment and the focus ring
+  It also sets the primary key, the focus ring, the LCD, the terminal and "needs you" to its blues. "Needs you" keeps
+  its meaning and stays lighter than the primary key; pass and fail never change. Unlayered, like the glass, so it wins over the panels' own utilities.
+*/
+html[data-theme='signal-dark'] {
+  --sig-glow: 77 107 255;
+  --sig-sheen: linear-gradient(to bottom, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.03) 48%, transparent 52%);
+  --sig-band: linear-gradient(
+    90deg,
+    rgb(var(--sig-glow) / 0) 0%,
+    rgb(var(--sig-glow) / 0.22) 16%,
+    rgb(var(--sig-glow) / 0.22) 84%,
+    rgb(var(--sig-glow) / 0) 100%
+  );
+  --sig-lcd: 0 0 6px rgb(150 175 255 / 0.55);
+  --sig-edge: inset 0 1px 0 rgb(var(--sig-glow) / 0.32);
+  --sig-halo: 0 0 14px rgb(var(--sig-glow) / 0.35);
+  --primary: #3f5fe8;
+  --primary-foreground: #ffffff;
+  --ring: #7d96ff;
+  /* the readouts and the terminal stay dark, in navy instead of black */
+  --lcd: #050a1c;
+  --lcd-foreground: #b9c8ff;
+  --term: #060a1a;
+  /* "needs you" in the theme's own blue: lighter than the primary key, so the two never read as one */
+  --needs: #8aa2ff;
+  --needs-foreground: #a9bcff;
+  --needs-wash: #15267a;
+  --glow-needs: 0 0 6px #8aa2ff;
+  /* code: ice-blue keywords, lavender types and constants, amber strings, mint numbers, names a cool white and
+     punctuation stepped back, so code isn't all one white. Every colour reads at 5:1 or more, glass included. */
+  --syn-keyword: #7fd4ff;
+  --syn-type: #c9b8ff;
+  --syn-ident: #dce6ff;
+  --syn-punct: #8ea4e8;
+  --syn-string: #ffc97a;
+  --syn-number: #9bedb6;
+  --syn-regexp: #ff9fcb;
+}
+html[data-theme='signal-light'] {
+  --sig-glow: 59 91 219;
+  --sig-sheen: linear-gradient(to bottom, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.3) 48%, transparent 52%);
+  --sig-band: linear-gradient(
+    90deg,
+    rgb(var(--sig-glow) / 0) 0%,
+    rgb(var(--sig-glow) / 0.13) 16%,
+    rgb(var(--sig-glow) / 0.13) 84%,
+    rgb(var(--sig-glow) / 0) 100%
+  );
+  --sig-lcd: none;
+  --sig-edge: inset 0 1px 0 #ffffff, inset 0 2px 0 rgb(var(--sig-glow) / 0.1);
+  --sig-halo: 0 2px 10px rgb(var(--sig-glow) / 0.25);
+  --primary: #2f4fd0;
+  --primary-foreground: #ffffff;
+  --ring: #3b5bdb;
+  /* the readouts look like a pale backlit display */
+  --lcd: #dce4f8;
+  --lcd-foreground: #13204a;
+  --term: #070b1c;
+  /* "needs you" in the theme's own blue: a ring and text, never a filled key like the primary */
+  --needs: #3550d8;
+  --needs-foreground: #2a44c4;
+  --needs-wash: #dde4fa;
+  --glow-needs: 0 0 4px rgb(53 80 216 / 0.6);
+  --syn-keyword: #1e3bb8;
+  --syn-type: #6a3fc8;
+  --syn-ident: #1a2550;
+  --syn-punct: #43558f;
+  --syn-string: #8a4204;
+  --syn-number: #0a6b40;
+  --syn-regexp: #a3245f;
+}
+
+/* Raised keys and the chosen segment of a switch catch the light along their top. */
+html[data-theme^='signal-']
+  [data-slot='button']:is([data-variant='default'], [data-variant='primary'], [data-variant='destructive']),
+html[data-theme^='signal-'] [data-slot='toggle-group-item'][data-state='on'] {
+  background-image: var(--sig-sheen);
+}
+/* The primary key and the chosen segment are lit from within. */
+html[data-theme^='signal-'] [data-slot='button'][data-variant='primary'] {
+  box-shadow: var(--depth-key), var(--sig-halo);
+}
+html[data-theme^='signal-'] [data-slot='toggle-group-item'][data-state='on'] {
+  box-shadow: var(--depth-key), var(--sig-halo);
+}
+/* Send in the composer is lit the same blue as the primary key. */
+html[data-theme^='signal-'] [data-slot='button'][data-role='send'] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--depth-key), var(--sig-halo);
+}
+html[data-theme^='signal-'] :focus-visible {
+  box-shadow:
+    0 0 0 2px rgb(var(--sig-glow) / 0.6),
+    var(--sig-halo);
+}
+/* Menus and sheets keep their own edge when they take focus. */
+html[data-theme^='signal-'] [data-slot$='-content']:focus-visible {
+  box-shadow: var(--depth-popover);
+}
+/* The palette's search box sits flush in its dialog: no ring around it. */
+html[data-theme^='signal-'] [cmdk-input]:focus-visible {
+  box-shadow: none;
+}
+
+/* The light runs across the row you're on. */
+html[data-theme^='signal-'] .hover\:bg-accent:hover,
+html[data-theme^='signal-'] .aria-\[current\=page\]\:bg-accent[aria-current='page'],
+html[data-theme^='signal-'] [cmdk-item][data-selected='true'] {
+  background-image: var(--sig-band);
+}
+
+/* Without glass: a blue glow behind the top and bottom bars, and a lit top edge on each panel. */
+html[data-theme^='signal-']:not([data-glass]) body {
+  background-image:
+    radial-gradient(110% 60% at 50% -18%, rgb(var(--sig-glow) / 0.22), transparent 60%),
+    radial-gradient(90% 40% at 50% 118%, rgb(var(--sig-glow) / 0.14), transparent 60%);
+  background-attachment: fixed;
+}
+html[data-theme^='signal-']:not([data-glass]) [data-slot='panel'] {
+  box-shadow: var(--sig-edge);
+}
+
+/* Instruments glow like an old console display. */
+html[data-theme^='signal-'] [data-slot='lcd'] {
+  text-shadow: var(--sig-lcd);
+}
+html[data-theme^='signal-'] [data-slot='led'][data-state='live'] {
+  box-shadow: 0 0 6px rgb(var(--sig-glow) / 0.8);
+}
+html[data-theme^='signal-'] [data-slot='led'][data-state='ok'] {
+  box-shadow: 0 0 6px rgb(98 203 85 / 0.6);
+}
+html[data-theme^='signal-'] [data-slot='led'][data-state='bad'] {
+  box-shadow: 0 0 6px rgb(255 90 95 / 0.6);
+}
+
+/* ── Signal: the living parts ─────────────────────────────────────────────────────────────────────────────────────
+  A layer of light strands drifts slowly across the wallpaper, under the dimming layer, and its tint follows your
+  clock (data-daypart: dawn teal, day blue, dusk violet, night deep and faint). Picking the theme sends one sweep of
+  light across the screen. The row you're on breathes. Panel headers are lit strips. All motion stops under reduced
+  motion; the drift is faint enough that the glass table's contrast still holds. */
+.sig-drift {
+  display: none;
+}
+html[data-theme^='signal-'][data-glass='wallpaper'] .sig-drift {
+  display: block;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 200%;
+  background: url('/wallpapers/signal-drift.svg') 0 0 / 50% 100% repeat-x;
+  opacity: 0.9;
+  mix-blend-mode: screen;
+  animation: sig-drift 90s linear infinite;
+  will-change: transform;
+  transition:
+    filter 2s ease,
+    opacity 2s ease;
+}
+html[data-theme='signal-light'][data-glass='wallpaper'] .sig-drift {
+  background-image: url('/wallpapers/signal-drift-day.svg');
+  opacity: 0.85;
+  mix-blend-mode: normal;
+}
+html[data-theme^='signal-'][data-daypart='dawn'] .sig-drift {
+  filter: hue-rotate(-38deg) saturate(1.2);
+}
+html[data-theme^='signal-'][data-daypart='dusk'] .sig-drift {
+  filter: hue-rotate(48deg) saturate(1.3);
+}
+html[data-theme^='signal-'][data-daypart='night'] .sig-drift {
+  opacity: 0.6;
+}
+@keyframes sig-drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* One sweep of light when the theme comes on. */
+html[data-theme^='signal-'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgb(var(--sig-glow) / 0.16) 47%,
+    rgb(255 255 255 / 0.12) 50%,
+    rgb(var(--sig-glow) / 0.16) 53%,
+    transparent 62%
+  );
+  background-size: 300% 100%;
+  opacity: 0;
+  animation: sig-sweep 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s 1;
+}
+@keyframes sig-sweep {
+  from {
+    background-position: 100% 0;
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    background-position: 0 0;
+    opacity: 0;
+  }
+}
+
+/* The row you're on breathes. */
+html[data-theme^='signal-'] .aria-\[current\=page\]\:bg-accent[aria-current='page'] {
+  animation: sig-breathe 3.2s ease-in-out infinite;
+}
+@keyframes sig-breathe {
+  50% {
+    box-shadow:
+      inset 0 0 0 1px rgb(var(--sig-glow) / 0.35),
+      0 0 14px rgb(var(--sig-glow) / 0.22);
+  }
+}
+
+/* Panel headers are lit strips. */
+html[data-theme^='signal-'] [data-slot='panel-header'] {
+  background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.07), transparent);
+  box-shadow: inset 0 -1px 0 rgb(var(--sig-glow) / 0.22);
+}
+html[data-theme='signal-light'] [data-slot='panel-header'] {
+  background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.6), transparent);
+}
+
+/* Subtle stops what moves in the background (the drift, the sweep, the breathing row); changes of state still move. */
+html[data-motion='subtle'][data-theme^='signal-'] .sig-drift,
+html[data-motion='subtle'][data-theme^='signal-'] body::after,
+html[data-motion='subtle'][data-theme^='signal-'] .aria-\[current\=page\]\:bg-accent[aria-current='page'] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme^='signal-'] .sig-drift,
+  html[data-theme^='signal-'] body::after,
+  html[data-theme^='signal-'] .aria-\[current\=page\]\:bg-accent[aria-current='page'] {
+    animation: none;
+  }
+}
+
+/* The selected tab carries a lit edge: a static glow under it, so "which one" reads at a glance, with no motion. */
+html[data-theme^='signal-'] [role='tab'][data-state='active'] {
+  box-shadow:
+    inset 0 -2px 0 rgb(var(--sig-glow)),
+    0 6px 12px -8px rgb(var(--sig-glow) / 0.7);
+}
+
+/* Signal light: panels as glazed porcelain, a bright top edge and a soft blue shadow, so the light mode has depth
+   instead of washing flat. */
+html[data-theme='signal-light'] [data-slot='panel'],
+html[data-theme='signal-light'] [data-glass-surface='frost'][data-slot='panel'] {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 1px 2px rgb(30 50 140 / 0.1),
+    0 8px 24px -12px rgb(30 50 140 / 0.28);
+}
+
+/* Thin blue scrollbars. */
+html[data-theme^='signal-'] {
+  scrollbar-color: rgb(var(--sig-glow) / 0.45) transparent;
+}
+html[data-theme^='signal-'] * {
+  scrollbar-width: thin;
+}
+
+/* Signal: the presence glows like the rest of its instruments. */
+html[data-theme^='signal-'] [data-slot='avel-a'] {
+  box-shadow:
+    var(--depth-key),
+    0 0 22px rgb(var(--sig-glow) / 0.3);
+}
+html[data-theme^='signal-'] [data-slot='led-ring'] circle {
+  filter: drop-shadow(0 0 1.5px rgb(var(--sig-glow) / 0.8));
+}
+
+/* The start screens' backdrop (features/start/backdrop.tsx): a dot grid, the A's blueprint, drifting keycaps. Ink at a few
+   percent, behind everything; gone under glass; still under the Motion setting's Subtle and Still. */
+.start-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--foreground);
+}
+html[data-glass] .start-backdrop {
+  display: none;
+}
+.start-backdrop-grid {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(color-mix(in srgb, var(--foreground) 15%, transparent) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 0%, #000 25%, transparent 78%);
+}
+.start-backdrop-plan {
+  position: absolute;
+  right: 16px;
+  bottom: 8px;
+  width: min(500px, 40vw);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.6;
+  stroke-opacity: 0.13;
+  color: var(--foreground);
+}
+.dark .start-backdrop-plan {
+  stroke-opacity: 0.17;
+}
+.start-backdrop-plan text {
+  stroke: none;
+  fill: currentColor;
+  fill-opacity: 0.28;
+  font-family: var(--font-mono);
+  font-size: 7px;
+}
+.start-backdrop-knock {
+  stroke: var(--background);
+  stroke-opacity: 1;
+}
+/* Each line draws itself in once, then the blueprint stays still. */
+.start-backdrop-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: plan-draw 1.6s cubic-bezier(0.3, 0.6, 0.2, 1) forwards;
+}
+.start-backdrop-draw[stroke-dasharray] {
+  animation-name: plan-fade;
+  stroke-dashoffset: 0;
+  opacity: 0;
+}
+.start-backdrop-fade {
+  opacity: 0;
+  animation: plan-fade 1.2s ease-out forwards;
+}
+@keyframes plan-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes plan-fade {
+  to {
+    opacity: 1;
+  }
+}
+.start-backdrop-key {
+  position: absolute;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--key);
+  box-shadow: var(--depth-key);
+  color: var(--muted-foreground);
+  font: 600 11px/1 var(--font-mono);
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+  animation: key-float ease-in-out infinite alternate;
+}
+@keyframes key-float {
+  from {
+    transform: translateY(-9px) rotate(-4deg);
+  }
+  to {
+    transform: translateY(10px) rotate(3deg);
+  }
+}
+@media (max-width: 1279px) {
+  .start-backdrop-key {
+    display: none;
+  }
+}
+/* Subtle: the blueprint is simply there, and the keycaps stay put. Still and reduced motion: the same. */
+html[data-motion='subtle'] .start-backdrop *,
+html[data-motion='still'] .start-backdrop * {
+  animation: none;
+}
+html[data-motion='subtle'] .start-backdrop-plan *,
+html[data-motion='still'] .start-backdrop-plan * {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .start-backdrop * {
+    animation: none;
+  }
+  .start-backdrop-plan * {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+/* A factory receipt checked on this device: the ring stamps round the A's tick once. */
+.avel-a-stamp {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: avel-stamp 480ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms forwards;
+}
+@keyframes avel-stamp {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+html[data-motion='still'] .avel-a-stamp {
+  animation: none;
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .avel-a-stamp {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Agent characters (components/brand/agent-character.tsx). The pose for each mood is a transform that eases in with
+   the motion tokens; the loops (blink when idle, reading when working) are Live only; the hop and the cheer play once.
+   The face is a dark screen in every theme, so the eyes are always light. */
+.agent-char {
+  overflow: visible;
+  --char-rim: rgb(0 0 0 / 0.32);
+}
+.dark .agent-char {
+  --char-rim: rgb(255 255 255 / 0.22);
+}
+.agent-char .char-rim {
+  stroke: var(--char-rim);
+  stroke-width: 1.4;
+}
+.agent-char .char-stalk {
+  stroke: var(--char-rim);
+}
+.agent-char .char-face {
+  fill: #0b0d10;
+}
+.agent-char .char-ink {
+  fill: #e9ebec;
+}
+.agent-char .char-ink-line {
+  stroke: #e9ebec;
+}
+.agent-char .char-z {
+  fill: var(--muted-foreground);
+}
+.agent-char .char-all,
+.agent-char .char-eyes {
+  transform-box: view-box;
+  transform-origin: 32px 58px;
+  transition: transform var(--motion-move) var(--motion-enter-ease);
+}
+.agent-char .char-eyes {
+  transform-origin: 32px 35px;
+}
+/* The lamp is the desk's own lamp colours (--lamp-off, --lamp-live, the needs amber, the pass green): off, lit
+   while it works, amber while it waits on you, green when its pre-flight passed. Steady. */
+.agent-char .char-lamp {
+  fill: var(--lamp-off);
+  stroke: var(--char-rim);
+  stroke-width: 1;
+  transition: fill var(--motion-quick) var(--motion-enter-ease);
+}
+.agent-char[data-mood='working'] .char-lamp {
+  fill: var(--lamp-live);
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--lamp-live) 70%, transparent));
+}
+.agent-char[data-mood='needs'] .char-lamp {
+  fill: var(--needs);
+  filter: drop-shadow(0 0 2px var(--needs));
+}
+.agent-char[data-mood='done'] .char-lamp {
+  fill: var(--ok);
+}
+/* Needs you: it leans up toward you and looks up. */
+.agent-char[data-mood='needs'] .char-all {
+  transform: translateY(-1.5px) scale(1.04);
+}
+.agent-char[data-mood='needs'] .char-eyes {
+  transform: translateY(-1.2px);
+}
+.agent-char[data-mood='idle'] .char-eyes {
+  animation: char-blink 5.4s linear infinite var(--char-delay, 0ms);
+}
+.agent-char[data-mood='working'] .char-eyes {
+  animation: char-read 1.6s ease-in-out infinite alternate;
+}
+.agent-char[data-mood='done'] .char-all {
+  animation: char-cheer 640ms var(--motion-enter-ease);
+}
+.agent-char .char-hop {
+  transform-box: view-box;
+  transform-origin: 32px 58px;
+  animation: char-hop 420ms var(--motion-enter-ease);
+}
+@keyframes char-blink {
+  0%,
+  95.5%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes char-read {
+  from {
+    transform: translateX(-2.5px);
+  }
+  to {
+    transform: translateX(2.5px);
+  }
+}
+@keyframes char-hop {
+  40% {
+    transform: translateY(-9px) scale(1.05);
+  }
+  70% {
+    transform: translateY(0) scale(0.98, 1.02);
+  }
+}
+@keyframes char-cheer {
+  25% {
+    transform: translateY(-5px);
+  }
+  50% {
+    transform: translateY(0);
+  }
+  75% {
+    transform: translateY(-2.5px);
+  }
+}
+/* Subtle keeps the one-time moves and drops the loops; Still (and reduce motion) keeps only the pose. */
+html[data-motion='subtle'] .agent-char [data-loop],
+html[data-motion='still'] .agent-char *,
+html[data-motion='still'] .agent-char {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-char,
+  .agent-char * {
+    animation: none !important;
+  }
+}
+
+/* Loading placeholders: a slow sheen crosses them in Live, so loading reads as work under way; still otherwise. */
+[data-slot='skeleton'] {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--foreground) 6%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 300% 100%;
+  animation: skeleton-sheen 1.8s ease-in-out infinite;
+}
+@keyframes skeleton-sheen {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+html:is([data-motion='subtle'], [data-motion='still']) [data-slot='skeleton'] {
+  animation: none;
+  background-image: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='skeleton'] {
+    animation: none;
+    background-image: none;
+  }
+}
+
+/* Narrow windows: a side panel floating over the editor stays nearly solid under glass, so code doesn't show through it. */
+html[data-glass] .desk-overlay[data-glass-surface] {
+  --a: 0.94;
+  --a-focus: 0.97;
+}

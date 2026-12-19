@@ -1,0 +1,42 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# TanStack Router plugin cache
+.tanstack
+
+# Environment files never go to GitHub
+.env
+.env.*
+!.env.example
+
+# Screenshots are shared separately, not kept in the repo
+screenshots/
+
+# Claude Code: personal files stay out of the repo
+CLAUDE.local.md
+.claude/settings.local.json
+
+# alignment reports from the alignment skill
+.alignment/

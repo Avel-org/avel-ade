@@ -1,0 +1,351 @@
+# Backend: the engine, module by module
+
+**Status: Proposed, Dec 16 2026.** Decided today: the engine is TypeScript, and this spec covers the engine plus
+everything it exchanges with the factory. The factory's own 20 modules are documented in the factory repo
+(`build-order.md`, "The backend modules") and aren't repeated here. Tables and events are in
+[`data-model.md`](data-model.md).
+
+## 1. What the engine is
+
+CR-64 rule 7 asks for a headless engine with thin clients. The engine does the work: it starts coding agents, keeps the
+event log, enforces the module's territory, runs pre-flight, and talks to the factory. Clients only show what the
+engine says and send what the person does. Today's only client is the desktop app; a web or phone client later talks
+to the same engine API.
+
+```mermaid
+flowchart LR
+  subgraph Desktop["Desktop app (Tauri)"]
+    UI["UI (this repo's React app)"]
+    Shell["Shell (Rust, thin): window, keychain, starts the engine"]
+  end
+  Engine["Engine (TypeScript, a sidecar process)"]
+  Agents["Coding agents (child processes: ACP, stream-json)"]
+  Factory["AVEL factory (HTTPS, @avel/contract)"]
+  UI <-- "engine API over a local WebSocket" --> Engine
+  Shell -- "starts it; passes the factory token on stdin" --> Engine
+  Engine <-- "ACP / JSON-RPC over stdio" --> Agents
+  Engine <-- "leases, pre-flight, hand back, receipts" --> Factory
+```
+
+**What the engine never does:** sign anything, mark anything verified, see hidden test content, read another tool's
+credential files, or send telemetry unless the person turns it on.
+
+## 2. Stack
+
+| Part              | Choice                                                                                             | Why                                                                                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime           | Node 26 LTS                                                                                        | The current LTS line; the same language as the UI and the factory                                                                                              |
+| Shipping          | A single executable (`node --build-sea`) as a Tauri sidecar                                        | No Node install for the person. Node marks this feature as still in active development, so the fallback is a bundled Node binary with the script as a resource |
+| Factory shapes    | `@avel/contract` and `@avel/client` (published by the factory)                                     | CR-64 says these are the only code the two repos share. Never copy a factory type by hand                                                                      |
+| Engine API shapes | `packages/engine-contract`: Zod schemas and an oRPC router                                         | The same pattern the factory uses, so people can move between repos                                                                                            |
+| Storage           | SQLite through `node:sqlite`, one file per device, with Drizzle (1.0 RC, pinned) for typed queries | Built into Node, so there's no native add-on to compile. See `database.md`, section 2                                                                          |
+| Agents            | `@agentclientprotocol/sdk` (the client side) plus one adapter per harness                          | ACP first (CR-64 rule 2); adapters for agents that speak stream-json instead                                                                                   |
+| Git               | The `git` command line, run by `workspace`                                                         | Agents need it installed anyway; every developer can read what it runs                                                                                         |
+| Tests             | Vitest                                                                                             | Same as the UI                                                                                                                                                 |
+| Lint, format      | oxlint, Prettier                                                                                   | Same as the UI                                                                                                                                                 |
+
+## 3. Repo layout (when the engine starts)
+
+Today the repo is the UI only. When the engine starts, it becomes npm workspaces; the UI can stay at the root.
+
+```
+src/, index.html, vite.config.ts   the desktop UI (as today)
+src-tauri/                         the Rust shell
+engine/                            the @avel/engine workspace, with its own tsconfig, Vitest config and `npm run check`
+  src/db/
+    migrations/0001_init.sql       the database's real definition: tables, CHECKs, triggers
+    schema.ts                      Drizzle's typed view of the same tables (a test keeps them equal)
+    values.ts                      every value list the database stores
+  src/kernel/                      shared by every module, owned by none
+  src/modules/<module>/            one folder per module (section 5)
+  src/api/                         the engine API server
+packages/engine-contract/          schemas and routes for UI ↔ engine (the UI imports only this)
+docs/                              this file, data-model.md
+```
+
+## 4. Rules every module follows
+
+These are the factory's rules, kept so the two codebases read alike.
+
+**Files.** Each module has the same files. Leave one out when it would be empty.
+
+| File               | Holds                                                                                              |
+| ------------------ | -------------------------------------------------------------------------------------------------- |
+| `index.ts`         | The module's public functions and types. The only file other modules may import                    |
+| `service.ts`       | The rules: what may happen, in what order. Calls `store` and writes events                         |
+| `store.ts`         | The SQL for the module's own tables, and nothing else                                              |
+| `events.ts`        | The event types this module writes, as Zod schemas, plus what it does when it reads others' events |
+| `routes.ts`        | The engine API procedures this module serves. Thin: decode, call the service, map the result       |
+| `mappers.ts`       | Row → engine-contract DTO, and factory DTO → row                                                   |
+| `<module>.test.ts` | Tests next to the code                                                                             |
+
+**Boundaries.**
+
+1. A module touches only its own tables (the owner is named in section 5). Anything else goes through the other
+   module's `index.ts` or an event. A lint rule and a test check imports.
+2. `db/` (opening, migrations, the schema) and `kernel/` (ids, the clock, the logger, `Result`, the event bus) are
+   shared by every module and import from none.
+3. Only `factory` talks to the factory. Only `agents` talks to agent processes. Only `workspace` touches files and git.
+
+**The write path.** Every change is one SQLite transaction that updates the row and appends the event. The row and
+the log can't disagree, and the log stays complete (CR-64 rule 2).
+
+```ts
+// modules/approvals/service.ts
+export function acceptSuggestion(ctx: Ctx, input: ResolveSuggestion): Result<Suggestion, AppError> {
+  return ctx.db.transact((tx) => {
+    const row = store.getSuggestion(tx, input.suggestionId)
+    if (!row) return err('NOT_FOUND')
+    if (row.rowVersion !== input.rowVersion) return err('STALE_VERSION', { current: row.rowVersion })
+    if (row.state !== 'open') return err('ALREADY_RESOLVED')
+    const updated = store.resolveSuggestion(tx, row.id, 'accepted', ctx.person.id)
+    sessions.append(tx, row.sessionId, {
+      type: 'suggestion.resolved',
+      suggestionId: row.id,
+      state: 'accepted',
+      by: ctx.person.id,
+    })
+    return ok(updated)
+  })
+}
+```
+
+**Data rules.**
+
+- **Schema first.** `export const X = z.object(…)`, then `export type X = z.infer<typeof X>`. No hand-written wire
+  types.
+- **Value lists are `as const` arrays**, and types come from them. A new value can't reach one side without the other.
+- **Brands for ids:** `LeaseId`, `SessionId` and the others are UUIDv7 with a brand, so one can't be passed for
+  another.
+- **Times are UTC instants on the wire and `Date` inside. Money is whole micros.**
+- **Nothing is deleted.** Ending is a state.
+- **Rows are the current state; the log is the history.** A test rebuilds every session table from the log and
+  compares (section 7). The command ledger is the exception: it tracks delivery, not history.
+
+**Errors.** Bad data from outside (the factory, an agent, the UI) is a value: `decode()` returns
+`Result<T, BoundaryError>`. Exceptions are for bugs. Every `switch` over a state ends with `assertNever`, so a new state
+can't be forgotten. One error shape for the engine API, as for the factory: `code`, `message`, `retryable`, `details`.
+
+**Calls to the factory.** Each one that changes something is a COMMAND row first (the ledger), with an idempotency
+key, and carries the lease's fencing token. It's sent, marked `done` or `failed`, and retried with the same key after
+a restart. A `STALE_FENCE` or `LEASE_EXPIRED` answer stops every write and moves the session to `lease_lost`.
+
+## 5. The modules
+
+Twelve modules. Each block says what the module is for, the tables it owns, the events it writes, its engine API
+procedures, what it calls outside, and the rules that matter most.
+
+### auth
+
+Signs this device in to the factory and keeps the person's identity.
+
+- **Owns:** DEVICE.
+- **Writes:** none (device-level, outside any session).
+- **API:** `auth.status`, `auth.startDeviceLogin` (shows a code to approve), `auth.signOut`, `auth.devices` (every
+  device on the account), `auth.revoke` (signs another device out the next time it connects).
+- **Calls:** the factory's device-login routes. The token goes to the shell, which keeps it in the OS keychain (Windows
+  Credential Manager first) and hands it to the engine on stdin at start. The engine never writes it to disk.
+- **Rules:** never reads another tool's credential files (CR-64 rule 5). Device approval is on by default.
+
+### settings
+
+The person's preferences on this device.
+
+- **Owns:** SETTING.
+- **API:** `settings.get`, `settings.set`.
+- **Rules:** `telemetry` is `false` until the person turns it on. Theme, glass and layout live here once the UI moves
+  off `localStorage`.
+
+### factory
+
+The only module that talks to the factory: the work order, the lease and its heartbeat, the hidden pre-flight, and the
+factory's event stream.
+
+- **Owns:** copies of ORG, USER, MISSION, WORK_ORDER, TERRITORY_RULE, ACCEPTANCE_TEST and LEASE; HIDDEN_PREFLIGHT.
+- **Writes:** `lease.taken`, `lease.mode_changed`, `lease.lost`, `lease.handed_back`, `preflight.advisory_answered`,
+  `code.synced`.
+- **API:** `module.list` (the missions and modules this person can see, with each one's state), `module.open` (takes
+  the lease and fetches the work order), `lease.setMode`, `lease.request` (asks the holder of a taken module for it),
+  `preflight.askAdvisory`.
+- **Calls:** `workOrder.get`, `lease.take`, `lease.beat`, `lease.setMode`, `lease.syncCommit`, `lease.request`, the
+  advisory holdout question, the factory's event stream (lease changes, decisions it raises, `receipt.issued`).
+- **Jobs:** the heartbeat, every minute while a lease is active.
+- **Rules:**
+  - Decodes every response with the contract's schemas. Sends `X-Contract-Version` and stops with an "update the ADE"
+    problem on a major mismatch.
+  - **The only factory client on the device** (`factory-alignment.md`, R2). It holds the token (from the shell, in
+    memory) and the lease's fencing token; neither is ever passed to an agent.
+  - **Advisory holdouts only** (R1): it asks about the advisory set, gets pass or fail for the whole set and the
+    questions left for the module's life, and never asks about the deciding set (there's no call for it).
+  - **Commit sync** (R4): after `workspace` writes `code.committed`, it sends the new commits to the factory as a git
+    bundle with the fencing token (`lease.syncCommit`), as a COMMAND with an idempotency key. The factory fast-forwards
+    the module branch; `code.synced` records it. Offline, the command waits and is sent when the factory is back.
+
+### workspace
+
+The room the code lives in, and everything that touches files or git.
+
+- **Owns:** ROOM.
+- **Writes:** `person.edit`, `person.command`, `code.committed`.
+- **API:** `files.read`, `files.write`, `files.tree`, `terminal.run`, `git.commit`, `git.diff`.
+- **Calls:** `git`; for cloud rooms, MIOSA (CR-64 rule 4).
+- **Rules:** every file operation, by a person or an agent, goes through `fence` first. A commit is written as
+  `code.committed`, then handed to `factory` to sync to the module branch; on re-taking a lost lease, local commits
+  and edits are rebased onto the branch and conflicts shown. A local room is a git worktree
+  on the module's branch; CR-64 calls worktrees a convenience, not the security boundary, so cloud rooms are where
+  isolation lives. `treeHash` (the hash of the working tree's contents) is computed here and used by `checks` and
+  `handback`.
+
+### sessions
+
+A session is one stretch of work on one lease. This module owns what makes it durable: the event log (what happened)
+and the command ledger (what's in flight).
+
+- **Owns:** SESSION, EVENT, COMMAND, BLOB (the content store: patches, output, review text, by hash).
+- **Writes:** `session.started`, `session.resumed`, `session.ended`. It also gives every other module `append()`
+  for events and `issue()` / `settle()` for commands, used inside that module's own transaction.
+- **API:** `session.current`, `session.log` (pages of events), `session.subscribe` (live events to the UI).
+- **Rules:** one writer per session; `seq` from 0 with no gaps; each event carries the previous one's hash, computed
+  over RFC 8785 canonical JSON; on start, the chain is checked and the first broken link is named. The log is never
+  edited.
+
+### agents
+
+Starts and supervises coding agents, turns what they do into events, and brings them back after a crash.
+
+- **Owns:** AGENT_PROFILE, AGENT_RUN, PLAN_STEP.
+- **Writes:** `run.started`, `run.paused`, `run.resumed`, `run.interrupted`, `run.recovered`, `run.stopped`,
+  `agent.state`, `agent.plan`, `agent.message`, `agent.tool`, `agent.usage`.
+- **API:** `agents.detect` (first run: which known tools are installed and their versions, by asking each program
+  for its version only; never reading its sign-ins), `agents.list`, `agents.add`, `agents.test` (starts it once and asks what it can do), `agents.setRoles` (who
+  drives, who advises), `agents.tune` (a model or effort the agent's own tool offers, or its character, through its ACP session config
+  options; from the next checkpoint), `run.start`, `run.pause`, `run.resume`, `run.note` (steer), `run.takeOver`.
+- **Calls:** agent processes, through one adapter per harness: `acp` (ACP's client side) and `stream-json`.
+- **What an agent gets** (`factory-alignment.md`, R2): an environment with no AVEL or factory token and no Factory MCP;
+  file access only through protocol requests that `fence` checks; and one local MCP server, served by the engine over
+  stdio, with AVEL's tools: `work_order`, `locked_tests`, `file_rules` (owned and protected paths), `run_preflight`
+  and `ask_decision`. Each tool call is an `agent.tool` event. In a cloud room, the room's egress policy also leaves
+  out the factory's host.
+- **Rules:**
+  - One driver per session (CR-64 rule 10); an advisor is a second run with role `advisor` and no write access.
+  - The agent's file reads and writes arrive as ACP requests and go through `fence`. Its proposed edits become
+    suggestions in Pair, or applied changes in Agent drives, always logged.
+  - **Recovery** (CR-64 rule 6): if the process dies or the network drops, write `run.interrupted` and mark its
+    in-flight COMMANDs `lost`. Restart the agent, reload its own session where the harness supports it, otherwise start
+    a new run with a recap built from the log, resend what was lost, and write `run.recovered`.
+  - Prompts are recorded as digests for provenance, not text.
+
+### approvals
+
+Everything that waits on a person: suggestions in Pair and decisions.
+
+- **Owns:** SUGGESTION, DECISION, CHOICE.
+- **Writes:** `suggestion.proposed`, `suggestion.resolved`, `decision.raised`, `decision.answered`, `decision.expired`.
+- **API:** `suggestion.accept`, `suggestion.reject`, `decision.answer`, `needsYou.list` (the digest).
+- **Rules:** accepting applies the patch only if the file still matches `baseSha256`, otherwise the suggestion is
+  `superseded`. A one-way decision needs a second, explicit yes in the app (no system prompt or password). Factory decisions are mirrored here with `origin: factory`
+  and answered through `factory`.
+
+### fence
+
+The module's territory, enforced on this device (CR-64 rule 3).
+
+- **Owns:** BOUNDARY_ATTEMPT.
+- **Writes:** `boundary.refused`, `boundary.kept`, `boundary.opened`.
+- **API:** `boundary.keep`, `boundary.allowRead`.
+- **Rules:** a write outside the owned globs is refused; a protected path (the work order's list: the tests, fixtures,
+  test config and the runner's setup, the same list as Gate 3) is never writable, even inside the owned globs; a read outside the
+  territory is refused until a person allows it, once. Exposes `canRead(path)` and `canWrite(path)` to `workspace` and
+  `agents`. The counts go on the receipt.
+
+### checks
+
+Pre-flight on this device. It never says "verified".
+
+- **Owns:** CHECK_RUN, CHECK_RESULT, TEST_RESULT.
+- **Writes:** `preflight.local_finished`.
+- **API:** `preflight.run`, `preflight.latest`.
+- **Calls:** the project's own typecheck, lint and test commands, in the room.
+- **Rules:** each run records the `treeHash` it checked; a later edit makes it stale. Hidden tests aren't run here; the
+  result says they're sealed and only the factory runs them.
+
+### review
+
+Cross-provider review by the advisor (CR-68): advisory only, it never edits and never decides.
+
+- **Owns:** REVIEW, REVIEW_FINDING.
+- **Writes:** `review.requested`, `review.finished`.
+- **API:** `review.request`, `review.get`, `finding.take`, `finding.dismiss`.
+- **Rules:** runs on a different provider from the driver by default; reviews the `treeHash` it was given.
+
+### handback
+
+Builds the submission bundle from the log and sends it.
+
+- **Owns:** HAND_BACK.
+- **Writes:** `handback.sent`, `handback.accepted`.
+- **API:** `handback.preview` (what gets sent), `handback.confirm`.
+- **Calls:** `lease.handBack`, sent as a COMMAND so a retry reuses its idempotency key.
+- **Rules:** needs a passing CHECK_RUN on the same `treeHash` as the commit; carries the work order `version` whose
+  owned and protected lists were enforced; the bundle's commit must appear in the log
+  as `code.committed`; approvals are read from the log; the bundle carries the log's head hash and count. Sending
+  twice with the same key is safe.
+
+### receipts
+
+Fetches the factory's receipts and checks them on this device.
+
+- **Owns:** copies of RECEIPT, PROOF_FILE, RECEIPT_AGENT, RECEIPT_OPENED_READ, RECEIPT_KEY; RECEIPT_CHECK.
+- **Writes:** `receipt.issued`, `receipt.checked`.
+- **API:** `receipt.get`, `receipt.check`.
+- **Calls:** `receipt.get`, `receipt.keys`.
+- **Rules:** a receipt reads "verified" only when its verdict is `verified` and the check passes: the digest over the
+  canonical body, the Ed25519 signature with a key valid when it was signed and not revoked, and a match with the hand
+  back that was sent (commit, log head, count). Otherwise it's VOID, with the reason.
+
+## 6. The engine API
+
+The UI calls the engine through one typed client generated from `packages/engine-contract`, the way the factory's app
+calls the factory. The server listens on `127.0.0.1` only, on a port and token chosen at each start and handed to the UI
+by the shell. Live events reach the UI through `session.subscribe`. Remote access (a phone) waits for the end-to-end
+encrypted relay (CR-64 rule 5); until then nothing listens beyond this machine.
+
+## 7. Testing
+
+| Test                      | What it proves                                                                                                                          |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit tests per module     | The service's rules, with an in-memory database                                                                                         |
+| **A fake factory**        | An oRPC server built from `@avel/contract` with demo data, so the engine is tested against the real shapes                              |
+| **A fake agent**          | A small ACP agent (the SDK's agent side) that follows a script: reads, edits, asks, crashes on cue                                      |
+| **Kill and resume**       | Kill the fake agent mid-turn and drop the network; the run comes back with `run.recovered`, nothing is sent twice, and no event is lost |
+| **Replay**                | Rebuild every session table (all but the ledger) from the log; it must equal the live tables                                            |
+| **Chain**                 | Edit, drop or reorder any event; the chain check names the first broken link                                                            |
+| **Fence**                 | Every write outside the territory and every write to a locked file is refused and logged                                                |
+| **Nothing secret stored** | After a full demo session, scan the database and logs: no hidden test content, no token, no key                                         |
+| **Receipt**               | A good receipt is CHECKED; a changed field, a wrong key, a revoked key or a mismatched log head is VOID                                 |
+
+The tests build their own inputs. The engine ships no data.
+
+## 8. Build order
+
+| Step                            | Done when                                                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 0. Workspaces and the database  | `engine/` is a workspace with its schema, first migration and rule tests; `npm run check` runs both                |
+| 1. **Spike** (from the handoff) | The engine drives the fake agent over ACP into a hash-chained log, and resumes by itself after the agent is killed |
+| 2. Kernel, sessions, settings   | The database, migrations, the log with its chain check, the replay test                                            |
+| 3. Workspace and fence          | A local room on the module's branch; refused writes logged; `treeHash`                                             |
+| 4. Agents and approvals         | One real agent over ACP drives a session; Pair suggestions and decisions work from the UI                          |
+| 5. Checks                       | Local pre-flight with stale detection, as the desk shows it today                                                  |
+| 6. Factory and auth             | Device login, lease and heartbeat, work order, against the fake factory, then the real one when Phase 7 ships      |
+| 7. Handback and receipts        | A hand back reaches the factory with its bundle; the receipt comes back and is checked here                        |
+| 8. Review                       | An advisor from a second provider reviews and its findings show as cards                                           |
+| 9. The UI moves off demo data   | `src/demo` is replaced by the engine client; the demo stays only as the fake factory's and fake agent's script     |
+
+## 9. Open questions
+
+1. Which harnesses can reload their own session after a crash, and how good the recap fallback is for the others.
+2. Whether a cloud room's engine runs in the room or on the device, with the room as a remote workspace.
+3. The lease's length and the heartbeat interval (CR-64).
+4. Whether `node:sqlite` is stable on the Node line we ship before the engine's first release; if not, the adapter
+   switches drivers.
+5. Spend with people's own subscriptions (see `data-model.md`, open question 1).

@@ -1,0 +1,26 @@
+{
+  "skills": {
+    "alignment": {
+      "commit": "80c0b852733da6a1b992ee0da72f2784c5797eee",
+      "computedHash": "41bb135ea844ad9074003e140758b57912ce146ccd21eabf27159f6f72d3b798",
+      "skillPath": "skills/alignment/SKILL.md",
+      "source": "raphaelsalaja/skills",
+      "sourceType": "github"
+    },
+    "beam-glow-states": {
+      "commit": "d78598e2100ea55bae02f509e84ed9a31c154fd4",
+      "computedHash": "196b4194533c2f4fab530796d69a86a9518218caa609fdce5750ae0d60115110",
+      "skillPath": "agent-skills/web-design/beam-glow-states/SKILL.md",
+      "source": "MengTo/Skills",
+      "sourceType": "github"
+    },
+    "better-typography": {
+      "commit": "f8457b0f6c786ae1342d20ecd85ef8e332d652a2",
+      "computedHash": "e8ef58f4e0cefdd8861cda30d3b1fc69907ee6144a00be398843b76a0962d17e",
+      "skillPath": "skills/better-typography/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
