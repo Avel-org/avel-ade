@@ -328,18 +328,18 @@ The tests build their own inputs. The engine ships no data.
 
 ## 8. Build order
 
-| Step                            | Done when                                                                                                          |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| 0. Workspaces and the database  | `engine/` is a workspace with its schema, first migration and rule tests; `npm run check` runs both                |
-| 1. **Spike** (from the handoff) | The engine drives the fake agent over ACP into a hash-chained log, and resumes by itself after the agent is killed |
-| 2. Kernel, sessions, settings   | The database, migrations, the log with its chain check, the replay test                                            |
-| 3. Workspace and fence          | A local room on the module's branch; refused writes logged; `treeHash`                                             |
-| 4. Agents and approvals         | One real agent over ACP drives a session; Pair suggestions and decisions work from the UI                          |
-| 5. Checks                       | Local pre-flight with stale detection, as the desk shows it today                                                  |
-| 6. Factory and auth             | Device login, lease and heartbeat, work order, against the fake factory, then the real one when Phase 7 ships      |
-| 7. Handback and receipts        | A hand back reaches the factory with its bundle; the receipt comes back and is checked here                        |
-| 8. Review                       | An advisor from a second provider reviews and its findings show as cards                                           |
-| 9. The UI moves off demo data   | `src/demo` is replaced by the engine client; the demo stays only as the fake factory's and fake agent's script     |
+| Step                             | Done when                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 0. Workspaces and the database ✓ | `engine/` is a workspace with its schema, first migration and rule tests; `npm run check` runs both                |
+| 1. **Spike** (from the handoff)  | The engine drives the fake agent over ACP into a hash-chained log, and resumes by itself after the agent is killed |
+| 2. Kernel, sessions, settings    | The database, migrations, the log with its chain check, the replay test                                            |
+| 3. Workspace and fence           | A local room on the module's branch; refused writes logged; `treeHash`                                             |
+| 4. Agents and approvals          | One real agent over ACP drives a session; Pair suggestions and decisions work from the UI                          |
+| 5. Checks                        | Local pre-flight with stale detection, as the desk shows it today                                                  |
+| 6. Factory and auth              | Device login, lease and heartbeat, work order, against the fake factory, then the real one when Phase 7 ships      |
+| 7. Handback and receipts         | A hand back reaches the factory with its bundle; the receipt comes back and is checked here                        |
+| 8. Review                        | An advisor from a second provider reviews and its findings show as cards                                           |
+| 9. The UI moves off demo data    | `src/demo` is replaced by the engine client; the demo stays only as the fake factory's and fake agent's script     |
 
 ## 9. Open questions
 

@@ -1,7 +1,7 @@
 # AVEL ADE: an engineering case study and developer guide
 
 **Dec 17 2026. Status: the desktop UI is built and tested on demo data; the engine, its database and the Windows shell
-are designed (Proposed) and not built.** This document explains the whole system end to end, module by module, and the
+are designed (Proposed); of the engine, only its database (build step 0) is built.** This document explains the whole system end to end, module by module, and the
 engineering approach behind it: what problem it solves, the constraints that shaped it, every decision with the options
 it beat, how each flow moves through every layer, how each module works inside, what went wrong while building it, and
 how to carry it on. It contains no invented metrics, clients or results. The only numbers are design values (such as
@@ -9,7 +9,7 @@ the 7:1 contrast target) and measurements taken while building it.
 
 The detailed references sit beside it: [`frontend-modules.md`](frontend-modules.md),
 [`backend-modules.md`](backend-modules.md), [`database.md`](database.md), [`data-model.md`](data-model.md) and
-[`reference/schema.sql`](reference/schema.sql). When they disagree, `data-model.md` wins and the others are fixed.
+the first migration, [`0001_init.sql`](../engine/src/db/migrations/0001_init.sql). When they disagree, `data-model.md` wins and the others are fixed.
 
 **How to read it.** New to the project: parts 1, 2 and 3, then the README to get running. Building the engine: parts
 3 and 6, then `backend-modules.md`. Building screens: parts 3 and 7, then `frontend-modules.md`.
@@ -380,9 +380,9 @@ and [`database.md`](database.md).
 - **Approvals aren't stored twice.** They're read from the log, so there's no second copy to disagree.
 - **Nothing secret.** No token, key, password or holdout content in any column, with a test that scans the database
   after a full demo session.
-- **The reference SQL** ([`reference/schema.sql`](reference/schema.sql)) has 34 tables and 43 triggers, applies to an
-  empty SQLite database, and matches the data model's diagram field for field. It becomes migration `0001` when the
-  engine starts.
+- **The SQL is the definition.** [`0001_init.sql`](../engine/src/db/migrations/0001_init.sql) has 34 tables and 45 triggers and matches the data
+  model's diagram field for field. Drizzle's typed view (`schema.ts`) is generated from it, and a test fails if they
+  drift. `npm run db:dev` creates the dev database.
 
 ---
 
@@ -467,7 +467,7 @@ wrapped in one component (`components/beam.tsx`) so it can be replaced in one pl
 
 Build what was asked, at the size it was asked. On Dec 16 an engine database layer was built before it was asked for;
 the decision was to keep the scaffold to UI and docs, so the code was removed and only its design kept (now
-`reference/schema.sql`). The lesson is in the process: propose, agree, then build.
+the reference SQL that is now migration `0001`). The lesson is in the process: propose, agree, then build.
 
 ### 7.11 Code review: what a reviewer checks
 
@@ -530,7 +530,7 @@ Real problems from this project, kept because they teach more than the successes
 
 | Order | Frontend                                  | Engine and database                                                             |
 | ----- | ----------------------------------------- | ------------------------------------------------------------------------------- |
-| 1     | Tauri shell for Windows                   | Workspaces; the database from `reference/schema.sql` with its trigger tests     |
+| 1     | Tauri shell for Windows                   | Workspaces; the database (migration `0001`) with its trigger tests ✓            |
 | 2     |                                           | The spike: drive a fake agent over ACP into a chained log, recover after a kill |
 | 3     | `src/engine/` client and live events      | Kernel, sessions, settings; the replay test                                     |
 | 4     | Start screens on the engine               | Workspace and fence; agents and approvals; checks                               |

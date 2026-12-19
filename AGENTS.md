@@ -8,7 +8,8 @@ backend specs and the data model (all Proposed). `docs/dev-guide.md` is the case
 - Install: `npm ci`
 - Before handing anything back: `npm run check` (typecheck, lint, tests, build)
 - Quick check while working: `npm run check:quick` (typecheck, lint, tests for changed files)
-- One test file: `npx vitest run path/to/file.test.tsx`
+- One test file: `npx vitest run path/to/file.test.tsx`; only the engine's tests: `npx vitest run --project engine`
+- The engine's dev database: `npm run db:dev` (`engine/.data/dev.sqlite`); after a new migration, `npm run db:schema`
 
 ## Where code goes
 
@@ -20,6 +21,8 @@ backend specs and the data model (all Proposed). `docs/dev-guide.md` is the case
 - Anything shared with the factory (a work order, the hand-back bundle, a receipt, an operation) is typed once in
   `src/contract/factory.ts`, and demo data uses it with `satisfies`. A feature that starts depending on the factory
   gets a row in `src/contract/alignment.ts`; `src/alignment.test.ts` checks the map.
+- The engine lives in `engine/` (npm workspace `@avel/engine`) and never imports from `src/`. The SQL migrations are the
+  database's definition; `engine/src/db/schema.ts` is generated from them, never edited.
 - Every new state gets a `?demo=` id in `src/demo/states.ts` if it's desk-wide, so it can be seen and tested.
 - The Signal beam goes through `components/beam.tsx` only: one per view, never the only cue.
 - Features are built from the primitives in `src/components/ui` (Button, Input, Textarea, Select, Choice, RowButton,

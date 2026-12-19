@@ -190,8 +190,8 @@ erDiagram
         string pattern PK "glob or path"
     }
     ACCEPTANCE_TEST {
-        string id PK "M4-s2"
-        uuid moduleId FK
+        uuid moduleId PK,FK
+        string id PK "M4-s2, unique within its module"
         string text
         string path "locked file"
     }
@@ -421,6 +421,7 @@ erDiagram
     }
     TEST_RESULT {
         uuid checkRunId PK,FK
+        uuid moduleId FK "with testId, the acceptance test"
         string testId PK,FK
         enum result "pass | fail | not_run"
         string message "expected refused, received refunded"

@@ -1,0 +1,21 @@
+{
+  "name": "@avel/engine",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The ADE's engine: the sidecar that keeps the log, runs the agents and talks to the factory. Step 0: the database.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "oxlint src scripts",
+    "test": "vitest run",
+    "check": "tsc -p tsconfig.json && oxlint src scripts && vitest run",
+    "db:dev": "node scripts/dev-db.ts",
+    "db:schema": "node scripts/gen-schema.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "1.0.0-rc.6"
+  }
+}
