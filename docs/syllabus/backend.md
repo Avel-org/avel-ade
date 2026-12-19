@@ -30,13 +30,14 @@ wrong** so you test for it before it happens.
 ## Lesson map
 
 The lessons follow `backend-modules.md` §8 step by step. Lesson 0 is built (Dec 19): the database, its rule tests
-and the kernel's ids, clock, `Result` and logger. Lesson 1 is next. Step 9 of that build order (the UI moves off demo data) is Lesson 11 of the
+and the kernel's ids, clock, `Result` and logger. Lesson 1, the spike, is built too; what it learned is in
+`backend-modules.md` §9. Lesson 2 is next. Step 9 of that build order (the UI moves off demo data) is Lesson 11 of the
 [frontend syllabus](frontend.md).
 
 | #   | Lesson              | Build-order step | Status    | Depends on  |
 | --- | ------------------- | ---------------- | --------- | ----------- |
 | 0   | Database and kernel | 0 (kernel in 2)  | Built     | nothing     |
-| 1   | The spike           | 1                | Not built | 0           |
+| 1   | The spike           | 1                | Built     | 0           |
 | 2   | sessions (the log)  | 2                | Not built | 0           |
 | 3   | settings            | 2                | Not built | 0, 2        |
 | 4   | fence               | 3                | Not built | 0, 2        |

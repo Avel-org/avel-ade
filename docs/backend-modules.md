@@ -328,18 +328,18 @@ The tests build their own inputs. The engine ships no data.
 
 ## 8. Build order
 
-| Step                             | Done when                                                                                                          |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| 0. Workspaces and the database ✓ | `engine/` is a workspace with its schema, first migration and rule tests; `npm run check` runs both                |
-| 1. **Spike** (from the handoff)  | The engine drives the fake agent over ACP into a hash-chained log, and resumes by itself after the agent is killed |
-| 2. Kernel, sessions, settings    | The database, migrations, the log with its chain check, the replay test                                            |
-| 3. Workspace and fence           | A local room on the module's branch; refused writes logged; `treeHash`                                             |
-| 4. Agents and approvals          | One real agent over ACP drives a session; Pair suggestions and decisions work from the UI                          |
-| 5. Checks                        | Local pre-flight with stale detection, as the desk shows it today                                                  |
-| 6. Factory and auth              | Device login, lease and heartbeat, work order, against the fake factory, then the real one when Phase 7 ships      |
-| 7. Handback and receipts         | A hand back reaches the factory with its bundle; the receipt comes back and is checked here                        |
-| 8. Review                        | An advisor from a second provider reviews and its findings show as cards                                           |
-| 9. The UI moves off demo data    | `src/demo` is replaced by the engine client; the demo stays only as the fake factory's and fake agent's script     |
+| Step                              | Done when                                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 0. Workspaces and the database ✓  | `engine/` is a workspace with its schema, first migration and rule tests; `npm run check` runs both                |
+| 1. **Spike** (from the handoff) ✓ | The engine drives the fake agent over ACP into a hash-chained log, and resumes by itself after the agent is killed |
+| 2. Kernel, sessions, settings     | The database, migrations, the log with its chain check, the replay test                                            |
+| 3. Workspace and fence            | A local room on the module's branch; refused writes logged; `treeHash`                                             |
+| 4. Agents and approvals           | One real agent over ACP drives a session; Pair suggestions and decisions work from the UI                          |
+| 5. Checks                         | Local pre-flight with stale detection, as the desk shows it today                                                  |
+| 6. Factory and auth               | Device login, lease and heartbeat, work order, against the fake factory, then the real one when Phase 7 ships      |
+| 7. Handback and receipts          | A hand back reaches the factory with its bundle; the receipt comes back and is checked here                        |
+| 8. Review                         | An advisor from a second provider reviews and its findings show as cards                                           |
+| 9. The UI moves off demo data     | `src/demo` is replaced by the engine client; the demo stays only as the fake factory's and fake agent's script     |
 
 ## 9. Open questions
 
@@ -349,3 +349,48 @@ The tests build their own inputs. The engine ships no data.
 4. Whether `node:sqlite` is stable on the Node line we ship before the engine's first release; if not, the adapter
    switches drivers.
 5. Spend with people's own subscriptions (see `data-model.md`, open question 1).
+
+### What the spike learned (Dec 19)
+
+The spike lives in `engine/src/spike/`, outside the modules, and goes when `agents` lands. Its tests start real fake
+agent processes (`engine/src/testing/fake-agent.ts`, which stays) and break them on purpose. It used
+`@agentclientprotocol/sdk` 2.15.0, protocol version 1.
+
+- **Recovery works the same way for every crash we tried.** The agent killed before, during and after its edit; killed
+  from outside at a moment it didn't choose; killed between turns; hung; its session lost with the process alive; and
+  the engine itself killed mid-turn. Each time: `run.interrupted`, in-flight commands `lost`, start again, get the
+  session back, resend with the same key, `run.recovered`. The turn finishes once, the edit is made once, and the chain
+  stays whole.
+- **Three ways back, tried in order:** `session/resume`, then `session/load` (its replay is not logged again), then a
+  new session with a recap from the log. All three are tested for every crash point.
+- **A resent turn repeats itself, and the engine must recognise the repeat.** Updates are matched by messageId and
+  toolCallId, the same plan again isn't logged, and a write of identical content is a no-op. After an engine restart
+  these come from the log, not from memory. Messages without a messageId are only safe because load's replay is
+  suppressed; a resumed agent that repeats an id-less message would log it twice.
+- **A hung agent needs a watchdog.** Silence while working, past a limit, is treated as a crash (`agent_stalled`).
+  Between turns, silence is fine.
+- **Killing the engine leaves its agent running.** The real `agents` module must start agents in their own process
+  group (or a job object on Windows) and end the orphan on restart.
+- **The agent's environment is built, not inherited:** PATH and what its profile names. A test checks no token gets
+  through.
+- **A remote agent outlives a dropped network; getting it back means connecting again.** Tested over a real TCP link
+  through a proxy that cuts it, keeps it down, or freezes it while both ends stay open. Retries wait longer each time
+  (0.5 s, 2 s, 5 s, 10 s, then 30 s), and every step of a recovery has a time limit, so a link that never answers
+  counts as a failed try instead of hanging the run.
+- **A silent link looks like a hung agent,** and the watchdog handles both: it drops the link and reconnects.
+- **A remote agent may finish its turn while nobody is listening.** After a load, the replay holds what it said
+  meanwhile, and the engine logs just the part it lacks. After a resume that is lost: ACP has no way to ask for missed
+  updates. A test pins this gap. Until ACP has a way, prefer load for remote agents, or have the agent stop its turn
+  when its connection drops.
+- **A recap has a size budget** (32,000 characters by default). It keeps the task, the latest plan, the files changed
+  and as many of the latest messages as fit, and says how many it left out. An agent that refuses it as too long gets
+  one half the size, then a quarter; past that, the try fails and the run stops cleanly. Characters stand in for tokens
+  here; the real module should count tokens for its agent.
+- **Real agents:** `npm run probe-agent -w engine -- <command>` asks an agent what it supports, without a session or a
+  model call. `engine/src/spike/real-agent.test.ts` kills a real agent between turns and mid-answer. It is skipped
+  unless `AVEL_REAL_AGENT` names one, because it spends a little of the person's usage. Real agents need HOME to find
+  their own login, so the agent's environment allowlist needs it too. Our client doesn't answer
+  `session/request_permission` yet, so a real agent that asks before editing will be refused.
+- **Still open, for Lesson 7 (`agents`):** how each real agent behaves (run the probe and the opt-in test there,
+  alongside answering permission requests and adding HOME to the allowlist), and counting tokens rather than
+  characters.

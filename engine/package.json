@@ -13,9 +13,11 @@
     "test": "vitest run",
     "check": "tsc -p tsconfig.json && oxlint src scripts && vitest run",
     "db:dev": "node scripts/dev-db.ts",
-    "db:schema": "node scripts/gen-schema.ts"
+    "db:schema": "node scripts/gen-schema.ts",
+    "probe-agent": "node scripts/probe-agent.ts"
   },
   "dependencies": {
+    "@agentclientprotocol/sdk": "2.15.0",
     "drizzle-orm": "1.0.0-rc.6"
   }
 }
