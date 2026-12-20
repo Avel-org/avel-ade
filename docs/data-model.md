@@ -216,7 +216,7 @@ erDiagram
         sha commit
         enum verdict "verified | failed"
         enum trust "sealed | split | client_hosted"
-        enum mode "pair | agent"
+        enum mode "solo | pair | agent"
         sha256 eventLogHead
         int eventCount
         int lockedPassed
@@ -277,7 +277,6 @@ erDiagram
         string product "Claude Code"
         string model
         enum effort "normal | high"
-        json character "body, eyes, top, colour"
         string command "how to start it"
         json args
         enum defaultRole "driver | advisor | off"

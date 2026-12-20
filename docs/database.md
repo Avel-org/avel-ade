@@ -2,7 +2,8 @@
 
 **Status: Proposed, Dec 17 2026. Build step 0 done Dec 19:** the database below exists in `engine/` and its rule tests
 pass; no module writes to it yet. The tables, fields and links are defined in [`data-model.md`](data-model.md); the SQL
-that implements them is [`0001_init.sql`](../engine/src/db/migrations/0001_init.sql); the
+that implements them is [`0001_init.sql`](../engine/src/db/migrations/0001_init.sql), changed since by
+[`0002_no_solo.sql`](../engine/src/db/migrations/0002_no_solo.sql) (a lease is pair or agent; no agent character); the
 modules that own each table are in [`backend-modules.md`](backend-modules.md). If the three ever disagree,
 `data-model.md` wins and the other two are fixed.
 
@@ -32,7 +33,7 @@ modules that own each table are in [`backend-modules.md`](backend-modules.md). I
 
 ## 3. The tables
 
-34 tables in [`0001_init.sql`](../engine/src/db/migrations/0001_init.sql). Owner = the engine module that writes it.
+34 tables in [`0001_init.sql`](../engine/src/db/migrations/0001_init.sql), as 0002 left them. Owner = the engine module that writes it.
 
 | Group                           | Tables                                                                               | Owner              |
 | ------------------------------- | ------------------------------------------------------------------------------------ | ------------------ |

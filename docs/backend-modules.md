@@ -156,20 +156,24 @@ The person's preferences on this device.
 - **Owns:** SETTING.
 - **API:** `settings.get`, `settings.set`.
 - **Rules:** `telemetry` is `false` until the person turns it on. Theme, glass and layout live here once the UI moves
-  off `localStorage`.
+  off `localStorage`. So does each thread's last-read `seq` (decided Dec 20): the log keeps the order, and what the
+  person has read is this device's, not the log's.
 
 ### factory
 
 The only module that talks to the factory: the work order, the lease and its heartbeat, the hidden pre-flight, and the
 factory's event stream.
 
-- **Owns:** copies of ORG, USER, MISSION, WORK_ORDER, TERRITORY_RULE, ACCEPTANCE_TEST and LEASE; HIDDEN_PREFLIGHT.
+- **Owns:** copies of ORG, USER, MISSION, WORK_ORDER, TERRITORY_RULE, ACCEPTANCE_TEST, LEASE and DISPATCH (with its
+  task doc's version and hash); HIDDEN_PREFLIGHT.
 - **Writes:** `lease.taken`, `lease.mode_changed`, `lease.lost`, `lease.handed_back`, `preflight.advisory_answered`,
   `code.synced`.
 - **API:** `module.list` (the missions and modules this person can see, with each one's state), `module.open` (takes
   the lease and fetches the work order), `lease.setMode`, `lease.request` (asks the holder of a taken module for it),
-  `preflight.askAdvisory`.
-- **Calls:** `workOrder.get`, `lease.take`, `lease.beat`, `lease.setMode`, `lease.syncCommit`, `lease.request`, the
+  `preflight.askAdvisory`, `missions.modules` (a mission's modules with each one's state and receipt, for the module
+  switcher), `dispatch.list` (a module's dispatches: its team).
+- **Calls:** the mission's dispatches with DISPATCH.md and a dispatch's task docs (factory routes 49 and 50),
+  `workOrder.get`, `lease.take`, `lease.beat`, `lease.setMode`, `lease.syncCommit`, `lease.request`, the
   advisory holdout question, the factory's event stream (lease changes, decisions it raises, `receipt.issued`).
 - **Jobs:** the heartbeat, every minute while a lease is active.
 - **Rules:**
@@ -182,6 +186,13 @@ factory's event stream.
   - **Commit sync** (R4): after `workspace` writes `code.committed`, it sends the new commits to the factory as a git
     bundle with the fencing token (`lease.syncCommit`), as a COMMAND with an idempotency key. The factory fast-forwards
     the module branch; `code.synced` records it. Offline, the command waits and is sent when the factory is back.
+  - **The team is the module's dispatches** (decided Dec 20). The factory serves them (routes 49 to 51); the engine
+    keeps copies and builds no team or package of its own. Each dispatch's role is the factory's `DispatchRole`
+    (`build`, `test-unit`, `review-spec` and nine more), stored without a CHECK list so a role the factory adds isn't
+    refused. The roster (name, model, roles, read-only) is the factory's too; its shape is still a placeholder there,
+    and missions pin `rosterVersion`. The budget stays the work order's; no dispatch has its own.
+  - **Fingerprints, not proof:** the UI may show DISPATCH.md's hash and each task doc's hash to copy and compare. They
+    are never called "verified" (only a checked receipt is).
 
 ### workspace
 
@@ -197,6 +208,9 @@ The room the code lives in, and everything that touches files or git.
   on the module's branch; CR-64 calls worktrees a convenience, not the security boundary, so cloud rooms are where
   isolation lives. `treeHash` (the hash of the working tree's contents) is computed here and used by `checks` and
   `handback`.
+- **A room per dispatch** (decided Dec 20): the builder's room `writes`; a reviewer's is a `read_only` copy at a base
+  commit; some dispatches get `none` and read the builder's room through `fence`. ROOM needs an access column for
+  this, in the migration that builds it.
 
 ### sessions
 
@@ -239,8 +253,9 @@ Starts and supervises coding agents, turns what they do into events, and brings 
   `agent.state`, `agent.plan`, `agent.message`, `agent.tool`, `agent.usage`.
 - **API:** `agents.detect` (first run: which known tools are installed and their versions, by asking each program
   for its version only; never reading its sign-ins), `agents.list`, `agents.add`, `agents.test` (starts it once and asks what it can do), `agents.setRoles` (who
-  drives, who advises), `agents.tune` (a model or effort the agent's own tool offers, or its character, through its ACP session config
-  options; from the next checkpoint), `run.start`, `run.pause`, `run.resume`, `run.note` (steer), `run.takeOver`.
+  drives, who advises), `agents.tune` (a model or effort the agent's own tool offers, through its ACP session config
+  options; per dispatch, from the next checkpoint), `thread.send` (a person's message to one agent or to
+  everyone: one event, then one prompt COMMAND per live run, so "everyone" fans out with one message id), `run.start`, `run.pause`, `run.resume`, `run.note` (steer), `run.takeOver`.
 - **Calls:** agent processes, through one adapter per harness: `acp` (ACP's client side) and `stream-json`.
 - **What an agent gets** (`factory-alignment.md`, R2): an environment with no AVEL or factory token and no Factory MCP;
   file access only through protocol requests that `fence` checks; and one local MCP server, served by the engine over
@@ -248,7 +263,14 @@ Starts and supervises coding agents, turns what they do into events, and brings 
   and `ask_decision`. Each tool call is an `agent.tool` event. In a cloud room, the room's egress policy also leaves
   out the factory's host.
 - **Rules:**
-  - One driver per session (CR-64 rule 10); an advisor is a second run with role `advisor` and no write access.
+  - **Driver and advisor are this device's words** (decided Dec 20): who the person pairs with here
+    (`agents.setRoles`), not a dispatch role. Swapping them changes no lease; the lease's mode only says whether a
+    person or an agent drives (`pair` or `agent`).
+  - **Writing takes the factory's role:** a run may write only if its dispatch's role is `build` and its roster agent
+    isn't read-only, even when it drives. One writer per session (CR-64 rule 10); every other run reads.
+  - **Handoffs** (one agent asks another and gets an answer) are `handoff.opened` and `handoff.closed` events, with
+    counts and times rather than prose; the helper's messages in between carry the handoff id. New event types, so
+    they come with a migration.
   - The agent's file reads and writes arrive as ACP requests and go through `fence`. Its proposed edits become
     suggestions in Pair, or applied changes in Agent drives, always logged.
   - **Recovery** (CR-64 rule 6): if the process dies or the network drops, write `run.interrupted` and mark its

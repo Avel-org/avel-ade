@@ -46,3 +46,5 @@ backend specs and the data model (all Proposed). `docs/dev-guide.md` is the case
   tests.
 - No telemetry. Never read another tool's credential files.
 - Commit only when asked. Only a person pushes.
+- Commit messages and PR titles are `type(scope): summary`, with type one of feat, fix, polish, refactor, perf, test,
+  docs, chore, ci (`docs/dev-guide.md` 7.14).

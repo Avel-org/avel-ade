@@ -1,12 +1,12 @@
 // Opening, migrating and writing (docs/database.md §2 and §5).
 
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { appError, err, ok } from '../kernel/result.ts'
 import { MIGRATIONS_DIR, openDatabase, type Db, type Tx } from './db.ts'
-import { appendEvent, insert, lease, seeded, T0, workOrder } from './fixtures.ts'
+import { agentProfile, appendEvent, insert, lease, seeded, T0, workOrder } from './fixtures.ts'
 
 const opened: Db[] = []
 const open = (...args: Parameters<typeof openDatabase>) => {
@@ -28,7 +28,7 @@ const counts = (db: Db) =>
 describe('migrations', () => {
   it('bring an empty database to the latest version', () => {
     const db = open(':memory:')
-    expect(db.version()).toBe(1)
+    expect(db.version()).toBe(2)
     expect(counts(db)).toEqual([
       { type: 'index', n: 9 },
       { type: 'table', n: 34 },
@@ -41,7 +41,7 @@ describe('migrations', () => {
     const path = join(dir, 'engine.sqlite')
     open(path).close()
     const again = open(path)
-    expect(again.version()).toBe(1)
+    expect(again.version()).toBe(2)
     expect(readdirSync(dir).filter((f) => f.endsWith('.bak'))).toEqual([])
   })
 
@@ -70,7 +70,8 @@ describe('migrations', () => {
     expect(existsSync(backups[0]!)).toBe(true)
 
     // reopened with only the first migration, it's as it was before the failed upgrade
-    const after = open(path)
+    rmSync(join(migrations, '0002_broken.sql'))
+    const after = open(path, { migrationsDir: migrations })
     expect(after.version()).toBe(1)
     expect(after.read((r) => r.all('PRAGMA table_info(setting)')).map((c) => c.name)).not.toContain('note')
     expect(after.read((r) => r.get('SELECT value FROM setting WHERE key = ?', ['theme']))).toEqual({
@@ -138,6 +139,57 @@ describe('migrations', () => {
     expect(db.read((r) => r.get('SELECT id FROM room'))).toEqual({ id: 'room-1' })
     expect(db.read((r) => r.get('SELECT room_id FROM session'))).toEqual({ room_id: 'room-1' })
     expect(db.read((r) => r.get<{ foreign_keys: number }>('PRAGMA foreign_keys'))?.foreign_keys).toBe(1)
+  })
+
+  it('turn a solo lease into pair, keep its links, and drop the agent character (0002)', () => {
+    const { migrations, path } = atVersionOne()
+    const v1 = open(path, { migrationsDir: migrations })
+    insert(v1.raw, 'org', { id: 'org-1', name: 'Demo Org', fetched_at: T0 })
+    insert(v1.raw, 'user', { id: 'user-1', org_id: 'org-1', name: 'Demo', email: 'demo@example.test', fetched_at: T0 })
+    insert(v1.raw, 'mission', { id: 'mission-1', org_id: 'org-1', name: 'Demo mission', fetched_at: T0 })
+    insert(v1.raw, 'work_order', workOrder('module-1', 'mission-1'))
+    insert(v1.raw, 'work_order', workOrder('module-2', 'mission-1'))
+    insert(v1.raw, 'lease', { ...lease('lease-solo', 'module-1', 'user-1'), mode: 'solo' })
+    insert(v1.raw, 'lease', { ...lease('lease-agent', 'module-2', 'user-1', 'released'), mode: 'agent' })
+    insert(v1.raw, 'room', {
+      id: 'room-1',
+      kind: 'local',
+      worktree_path: '/tmp/demo',
+      egress: 'audit_only',
+      state: 'ready',
+      created_at: T0,
+    })
+    insert(v1.raw, 'session', {
+      id: 'session-1',
+      lease_id: 'lease-solo',
+      room_id: 'room-1',
+      base_commit: 'abc1234',
+      state: 'active',
+      started_at: T0,
+    })
+    agentProfile(v1.raw, 'agent-1')
+    v1.raw.exec(`UPDATE agent_profile SET character = '{"body":"round"}'`)
+    v1.close()
+
+    copyFileSync(join(MIGRATIONS_DIR, '0002_no_solo.sql'), join(migrations, '0002_no_solo.sql'))
+    const db = open(path, { migrationsDir: migrations })
+    expect(db.version()).toBe(2)
+    expect(db.read((r) => r.all('SELECT id, mode FROM lease ORDER BY id'))).toEqual([
+      { id: 'lease-agent', mode: 'agent' },
+      { id: 'lease-solo', mode: 'pair' },
+    ])
+    expect(db.read((r) => r.get('SELECT lease_id FROM session'))).toEqual({ lease_id: 'lease-solo' })
+    const columns = db.read((r) => r.all<{ name: string }>('PRAGMA table_info(agent_profile)')).map((c) => c.name)
+    expect(columns).not.toContain('character')
+    expect(db.read((r) => r.get('SELECT persona FROM agent_profile'))).toEqual({ persona: 'Iyo' })
+
+    // the rebuilt table keeps its rules: no solo, one active lease per module, nothing deleted
+    expect(() => insert(db.raw, 'lease', { ...lease('lease-new', 'module-2', 'user-1'), mode: 'solo' })).toThrow(
+      /CHECK constraint failed/,
+    )
+    expect(() => insert(db.raw, 'lease', lease('lease-twin', 'module-1', 'user-1'))).toThrow(/UNIQUE constraint/)
+    expect(() => db.raw.exec("DELETE FROM lease WHERE id = 'lease-agent'")).toThrow(/nothing is deleted/)
+    expect(counts(db)).toEqual(counts(open(':memory:')))
   })
 
   it('refuse a migration that leaves a broken link', () => {

@@ -1,7 +1,9 @@
 // Every value list the database stores, as `as const` arrays. Types come from these, and values.test.ts checks each
 // list against the CHECK in migrations, so a value can't reach one side without the other.
 
-export const modes = ['solo', 'pair', 'agent'] as const
+export const leaseModes = ['pair', 'agent'] as const
+/** A receipt keeps 'solo' while the factory still signs it (migration 0002). The ADE itself never takes a solo lease. */
+export const receiptModes = ['solo', 'pair', 'agent'] as const
 export const harnesses = ['claude_code', 'codex', 'gemini_cli', 'acp'] as const
 export const agentRoles = ['driver', 'advisor', 'off'] as const
 
@@ -82,7 +84,8 @@ export const findingStates = ['open', 'taken', 'dismissed'] as const
 export const handBackStates = ['confirmed', 'sent', 'accepted', 'receipt_issued', 'failed'] as const
 export const receiptCheckResults = ['checked', 'void'] as const
 
-export type Mode = (typeof modes)[number]
+export type LeaseMode = (typeof leaseModes)[number]
+export type ReceiptMode = (typeof receiptModes)[number]
 export type Harness = (typeof harnesses)[number]
 export type AgentRole = (typeof agentRoles)[number]
 export type LeaseState = (typeof leaseStates)[number]
@@ -101,11 +104,11 @@ export type ReceiptCheckResult = (typeof receiptCheckResults)[number]
 /** Which list each checked column stores, as `table.column`. The test reads the CHECKs and compares. */
 export const checkedColumns: Readonly<Record<string, readonly string[]>> = {
   'territory_rule.kind': territoryKinds,
-  'lease.mode': modes,
+  'lease.mode': leaseModes,
   'lease.state': leaseStates,
   'receipt.verdict': receiptVerdicts,
   'receipt.trust': receiptTrust,
-  'receipt.mode': modes,
+  'receipt.mode': receiptModes,
   'proof_file.name': proofFileNames,
   'receipt_agent.harness': harnesses,
   'receipt_agent.role': agentRoles,
