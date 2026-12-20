@@ -39,6 +39,5 @@ export function presenceOf(d: {
   if (preflight.passed) return { state: 'done', text: 'Pre-flight passed (not verified)' }
   if (mode === 'agent') return { state: 'idle', text: `${driver} finished the plan · run pre-flight` }
   if (mode === 'pair' && sugg === 'open') return { state: 'needs', text: `${driver}’s 2-line suggestion is waiting` }
-  if (mode === 'solo') return { state: 'idle', text: `You drive · ${driver} is watching` }
   return { state: 'idle', text: `${driver} is watching the tests` }
 }

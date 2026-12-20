@@ -15,7 +15,8 @@ it('says the agent couldn’t start, in the pane, with what to do', async () => 
   const pane = await screen.findByRole('region', { name: 'Agent' })
   expect(within(pane).getByRole('heading', { name: 'Iyo couldn’t start' })).toBeTruthy()
   expect(within(pane).getByRole('button', { name: 'Try again' })).toBeTruthy()
-  expect(within(pane).getByRole('button', { name: 'Work Solo' })).toBeTruthy()
+  // every mode is you and one agent: there's no working alone to fall back to
+  expect(within(pane).queryByRole('button', { name: /Solo/ })).toBeNull()
 })
 
 it('tells a pre-flight that couldn’t run from one that failed', async () => {

@@ -9,7 +9,6 @@ import {
   Lock,
   MailCheck,
   PanelLeftClose,
-  Plus,
   Settings,
   X,
 } from 'lucide-react'
@@ -25,7 +24,6 @@ import { cn } from '@/lib/utils'
 
 import { useDesk } from './desk-context'
 
-import { Led } from '@/components/instruments'
 import { GroupHead, Panel } from '@/components/panel'
 import { RowButton } from '@/components/ui/row-button'
 
@@ -104,7 +102,7 @@ function Tree({ nodes, depth = 0, base = '' }: { nodes: TreeNode[]; depth?: numb
 }
 
 export function Workspace({ className, onHide }: { className?: string; onHide: () => void }) {
-  const { fixed, notify, openSheet } = useDesk()
+  const { fixed, openSheet } = useDesk()
   const passed = fixed ? M4.tests.length : M4.tests.filter((t) => t.pass).length
   return (
     <Panel
@@ -113,30 +111,18 @@ export function Workspace({ className, onHide }: { className?: string; onHide: (
       data-glass-sheet=""
       heading="Workspace"
       aria-label="Workspace"
-      actions={
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="New session"
-          onClick={() =>
-            notify('New sessions start from a module the factory assigns you. None are waiting in this demo.')
-          }
-        >
-          <Plus />
-        </Button>
-      }
     >
       <ScrollArea className="flex-1">
-        <Group title="Sessions" meta="1 live">
-          <ul className="px-2">
+        <Group title="Sessions">
+          <ul className="space-y-0.5 px-2">
             {M4.sessions.map((s) => (
               <li key={s.name}>
                 {s.live ? (
                   <span
                     aria-current="page"
-                    className="flex h-9 items-center gap-2.5 rounded-md bg-accent px-2.5 font-medium"
+                    className="flex h-8 items-center gap-2.5 rounded-md bg-accent px-2.5 font-medium"
                   >
-                    <Led state="live" className="size-2" />
+                    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-ok-foreground" />
                     <span className="flex flex-1 items-baseline gap-2.5">
                       <span className="flex-1 truncate">{s.name}</span>
                       <span className="text-xs text-muted-foreground">{s.state}</span>
@@ -147,9 +133,9 @@ export function Workspace({ className, onHide }: { className?: string; onHide: (
                   <Link
                     to="/receipt/$mission/$module"
                     params={{ mission: 'm-booking', module: s.name.split(' ')[0] }}
-                    className="flex h-9 items-center gap-2.5 rounded-md px-2.5 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className="flex h-8 items-center gap-2.5 rounded-md px-2.5 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
                   >
-                    <Led state="off" className="size-2" />
+                    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-dim" />
                     <span className="flex flex-1 items-baseline gap-2.5">
                       <span className="flex-1 truncate">{s.name}</span>
                       <span className="text-xs text-muted-foreground">{s.state}</span>
@@ -192,10 +178,7 @@ export function Workspace({ className, onHide }: { className?: string; onHide: (
 
       <footer className="flex items-center gap-2.5 p-3">
         <PersonAvatar initials="OP" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">Operator</span>
-          <span className="block truncate text-xs text-muted-foreground">Owner · driving M4</span>
-        </span>
+        <span className="min-w-0 flex-1 truncate font-semibold">Operator</span>
         <Button
           variant="ghost"
           size="icon-sm"

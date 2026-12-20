@@ -42,10 +42,10 @@ export function Recovering() {
 
 /**
  * The driver couldn't start (agents.start failed): said plainly, in the pane, with what to do. Not a box over the work:
- * the code stays usable, and Solo still works.
+ * the code stays usable.
  */
 export function AgentFailed({ name, tool }: { name: string; tool: string }) {
-  const { setDemo, showOutput, setMode } = useDesk()
+  const { setDemo, showOutput } = useDesk()
   return (
     <Alert
       visual={<AvelA state="paused" size={72} />}
@@ -56,9 +56,6 @@ export function AgentFailed({ name, tool }: { name: string; tool: string }) {
             Try again
           </Button>
           <Button onClick={() => showOutput('terminal')}>Open the terminal</Button>
-          <Button variant="ghost" onClick={() => setMode('solo')}>
-            Work Solo
-          </Button>
         </>
       }
     >
@@ -70,9 +67,9 @@ export function AgentFailed({ name, tool }: { name: string; tool: string }) {
   )
 }
 
-/** No coding agent is set up yet: the desk still works Solo. */
+/** No coding agent is set up yet: every mode is you and one agent, so the next step is adding one. */
 export function NoAgents() {
-  const { openSheet, setMode } = useDesk()
+  const { openSheet } = useDesk()
   return (
     <EmptyState
       visual={<AvelA state="paused" size={72} />}
@@ -81,9 +78,6 @@ export function NoAgents() {
         <>
           <Button variant="primary" onClick={() => openSheet('settings', 'agents')}>
             Add a coding agent…
-          </Button>
-          <Button variant="ghost" onClick={() => setMode('solo')}>
-            Work Solo
           </Button>
         </>
       }

@@ -125,8 +125,8 @@ hand. Values that change shown as numbers use tabular figures.
   the work, `role="alert"`) and `EmptyState`, `Kbd` and `Keycap`, and `Lcd` in `instruments.tsx`. Controls share one
   height scale: sm 28, default 32, lg 36 (`Button`, `Input` and `Select` take the same `size`), so a field and its
   button line up. `src/primitives.test.ts` fails on a raw `<button>`, `<input>`, `<textarea>` or `<table>` in a feature
-  and lists the four that are their own kind (the Rocker, the warning lights and terminal prompt, the keypad's
-  "set up" key, the avatar trigger). `cn()` knows the two custom sizes, so a `text-ui` in a className replaces a size
+  and lists the three that are their own kind (the Rocker, the warning lights and terminal prompt, the keypad's
+  "set up" key). `cn()` knows the two custom sizes, so a `text-ui` in a className replaces a size
   and never a colour.
 - **Typography** (the `better-typography` skill): Geist for UI, Geist Mono for code and readouts; one scale:
   `text-label` 11px (uppercase mono labels only), `text-xs` 12px (the smallest size for words), `text-ui` 13px (dense
@@ -183,33 +183,36 @@ Everything before the desk.
 
 ### desk
 
-The shell around one module: layout, top bar (mode, the docks, one next-step key), workspace sidebar, status bar,
-command palette, desk-wide banners, and `desk-context.tsx`.
+The shell around one module: layout, top bar (where you are, search, the docks, the next step), workspace sidebar,
+the chips under the input (`desk-chips.tsx`), command palette, desk-wide banners, and `desk-context.tsx`.
 
-**The desk is a stage.** The code is in the middle; around it are docks that open, close and resize from their own
-edge: the workspace (Ctrl+B) on the left, the agent (Ctrl+Alt+B) on the right, the output panel (Ctrl+J) under the
-code. Ctrl+\ shows only the code, and Esc leaves. Each edge is a window splitter (`components/ui/resize-handle.tsx`):
-drag it, or Tab to it and use the arrows; sizes are kept on this device (`use-layout.ts`). The top bar carries the four
-dock toggles and one next-step key: Run pre-flight until it passes, then Hand back (the palette opens Hand back any
-time). New chrome goes into a dock, the palette or an existing bar, never a new bar: `desk.test.tsx` counts the bars
-(`data-bar`) against a budget of three, four with the output panel open.
+- **Warp's layout:** the workspace on the left (Ctrl+B), the agent's stream in the middle with the one input at its
+  foot (Ctrl+Alt+B; Option on a Mac, matched by the physical key), and the code on the right with the output panel under
+  it (Ctrl+J). Ctrl+\ shows only the code; Esc leaves. There is no status bar: its parts are the chips under the input
+  (who drives, who you're talking to, the branch, problems, what needs you, notices). With the agent hidden, the chips
+  keep a thin bar of their own. No panel has a visible title; no lamps or characters on the desk. Each dock is resized from its edge (`components/ui/resize-handle.tsx`, the
+  WAI-ARIA window splitter: drag, or Tab to it and use the arrows, Home, End and Enter). `use-layout.ts` keeps which
+  docks are open and their sizes on this device, and `readLayout` keeps only values of the right kind, pulled into
+  range. The top bar shows the docks as icons and one key for the next step: Run pre-flight, then Hand back once it
+  passes (Hand back… stays in Ctrl+K throughout). Bars across the window carry `data-bar`; a test holds the desk to
+  two (title, open files), three with the agent hidden.
 
 - **Engine:** `session.current`, `session.subscribe` (live events), `lease.setMode`, `files.tree`.
 - **States** (each visible with `?demo=`): `lease-lost`, `offline` (hand back then fails safely: nothing sent, Try
   again), `update`, `chain`, `recovering`, `no-agents`, `loading` (the desk's own shape as placeholders),
-  `agent-failed` (said in the pane, with Try again, the terminal and Solo), `preflight-error` (couldn't run is not a
+  `agent-failed` (said in the stream, with Try again and the terminal), `preflight-error` (couldn't run is not a
   fail: nothing was checked). Banners can't be dismissed; they go when the state does. The practice mission has its own
   banner.
 - **Narrow windows:** under 1100 px the workspace and the agent float over the editor, one at a time (opening one
-  closes the other), solid over a background image; the top bar drops the project name; the status bar and Missions drop
-  their least-needed parts. The desktop app's smallest window is meant to be 900 × 600.
-- **Screens:** the YOU lamp in the status bar (lit, in the accent, only while something here waits on you) and its
+  closes the other), solid over an image; the top bar drops the project name; the chips and Missions drop their
+  least-needed parts. The desktop app's smallest window is meant to be 900 × 600.
+- **Screens:** the "2 need you" chip under the input (in the accent only while something here waits on you) and its
   Needs you drawer: Needs you, In progress and Closed, for this module, this mission or all (`needs.ts`,
   `needs-drawer.tsx`). The drawer only points: each item's key takes you to where you answer it.
 - **Rules:** the palette runs the same function as each button, and shows only the commands with their icons: no group
   headings, key chips or placeholder (the input and an empty result are named for screen readers). The keys live in
-  Settings › Shortcuts, which the palette's "Keyboard shortcuts…" opens. Past sessions open their receipts. The Agent key in the
-  top bar carries the driver's LED ring.
+  Settings › Shortcuts, which the palette's "Keyboard shortcuts…" opens. Past sessions open their receipts. The
+  theme is chosen in Settings or the palette, not on the desk.
 
 ### editor
 
@@ -225,20 +228,24 @@ Monaco and the output panel.
 
 ### agent
 
-The agent pane.
+The agent's stream (`stream.tsx`), as Warp shows an agent: one column of same-shape entries, not cards.
 
-- **Screens:** the driver tab (the A and its pill, the run line, what it did, conversation, plan in Agent drives), the advisor tab (review with
-  Take it, Dismiss, Undo, Ask again), the keypad (who drives, who advises, the model and effort of the chosen agent, opened from the composer's agent key and
-  the people button), the composer, the boundary card, the second yes on
-  a one-way choice.
+- **Screens:** the conversation: every entry has the same shape, an icon in the gutter, a quiet title line (title,
+  note, where a result came from) and the content. Your message (a faint fill, the `›` prompt mark); the driver's reply
+  (its tool's mark, its name) with its steps folded to one line ("4 steps · +2 −2", open for the dim mono lines); the
+  test run and pre-flight (each tagged `local · not verified`; only the factory's rerun is signed, and each links to
+  its output tab); the advisor's review (opened in place: Take it, Dismiss, Undo, Ask again); the boundary; the plan and
+  its decision in Agent drives; and one quiet line saying what the driver is doing. It opens at its latest entry and
+  scrolls only its own column. Under it, the input (`composer.tsx`): one line under a hairline, lined up with the
+  entries, an arrow to send (Enter sends), and the chips, which never wrap (the branch drops first). The keypad (who
+  drives, who advises, the model and effort) opens from the "Talking to Iyo" chip. The second yes on a one-way choice.
 - **Engine:** `agents.list`, `agents.setRoles`, `agents.tune`, `run.start`, `run.pause`, `run.resume`, `run.note`, `run.takeOver`,
   `decision.answer`, `boundary.keep`, `boundary.allowRead`, `review.request`, `review.get`, `finding.take`,
   `finding.dismiss`.
 - **States:** running, waiting on you, paused, passed, stopped and recovering, paused because the lease is gone, no
   agent yet, no advisor.
 - **Rules:** one driver; at most one advisor, who never changes files. A one-way choice asks once more in the app.
-  `presenceOf()` (`presence.ts`) is the one place the presence's state and words come from, so the A, the LED ring
-  and the pill never disagree. A model or effort only lists what the agent's own tool offers (`agents.tune`).
+  `presenceOf()` (`presence.ts`) is the one place the driver's state and words come from. A model or effort only lists what the agent's own tool offers (`agents.tune`).
 
 ### handback
 
@@ -247,7 +254,7 @@ The agent pane.
 - **Handover note** (`handover-note.tsx`): what was checked on this device and what wasn't, written by the driver
   agent; the person adds lines of their own. The agent's lines can't be removed, so a gap it named can't be quietly
   dropped. It locks at the confirm step and goes in the bundle as `handoverNote`. Claims, not proof: nothing in it
-  counts toward the verdict. In Solo the lists start empty, because the person drove.
+  counts toward the verdict.
 - **Engine:** `handback.preview`, `handback.confirm`, `receipt.get`, `receipt.check`.
 - **States:** waiting on a passing pre-flight; confirm; sending; signed; CHECKED; VOID with the reason.
 - **Rules:** nothing is sent until the person confirms. The ticket's check runs on this device with the factory's
@@ -297,16 +304,10 @@ The agent pane.
   tool an agent runs in (`ProviderIcon`: Claude Code, Codex, Gemini CLI, Qwen Code, Kimi CLI…) and of a model's maker
   (`ModelIcon`, from the model's name). From Lobe Icons (`@lobehub/icons-static-svg`, MIT); each mark stays its owner's
   trademark, used only to name the tool or model, and only the imported files are bundled. One-colour marks (OpenAI,
-  Grok, Cursor) are drawn in the theme's ink. An agent's avatar carries its tool's mark on its corner.
-- **Agent characters** (`components/brand/character.ts`, `agent-character.tsx`). Every agent is a small machine built
-  from instrument parts: four bodies, three kinds of eyes, four tops and five colours (none amber). An agent gets one
-  from its name, the same every time; anyone can change it in Settings › Coding agents (its avatar opens the builder:
-  each choice is shown on the character, Shuffle, Reset), and adding an agent shows its character as you type the
-  name. With the engine it's `agent_profile.character`, set through `agents.tune`. Its mood follows the run's
-  presence (`moodOf`): idle (lamp off, a blink now and then), working (lamp lit, eyes reading), needs you (it leans up,
-  lamp steady amber), done (happy eyes, one cheer), paused (eyes closed, a "z"); it hops once when you send it
-  something. All motion is CSS, so Subtle drops the blink and reading and Still keeps only the pose. Below 24 px the
-  top is left off. People keep their initials, so a person and an agent never look alike.
+  Grok, Cursor) are drawn in the theme's ink.
+- **Agents are shown by their tool** (`AgentMark` in `components/brand/avatar.tsx`): an agent is its name and its
+  tool's mark in a small round well, nothing more: no avatar, face or character. People keep their initials
+  (`PersonAvatar`), so a person and an agent never look alike.
 - **The start backdrop** (`features/start/backdrop.tsx`): behind sign in, Missions, take a module and receipts, in
   themes without a background image: a dot grid fading to the edges, a blueprint of the A (its construction lines and real
   measurements) that draws itself in once in the bottom corner, and keycaps drifting in the margins. Ink at a few percent, CSS motion, still under the
@@ -316,20 +317,17 @@ The agent pane.
 
 ### The presence
 
-How AVEL shows what the agent is doing (`components/presence.tsx`). Two drawings, one set of states (`idle`,
+How AVEL shows what the agent is doing (`components/presence.tsx`): the A and the pill, one set of states (`idle`,
 `working`, `needs`, `done`, `paused`), worked out in one place (`presenceOf`):
 
 - **The A**, AVEL's own mark assembled from its parts, for large spots (sign in, the empty Missions page, no agent yet,
-  the empty Needs you drawer, the agent pane, the test panel) and as the desk's status light in the top bar. The legs and
+  the empty Needs you drawer, the test panel). Not on the desk: there it would be decoration (Dec 19 redesign). The legs and
   crossbar are the modules and the tick is the proof: idle it rests (a small settle now and then in Live); working, the
   legs shift and the crossbar shuttles; when something needs you the crossbar slides out, leaving a gap only you can
   close, and its tick takes the accent; on a pass it locks home and the tick drops in green; paused, it comes apart and
   dims. A factory receipt checked on this device is `verified`: the same green tick with a ring stamped round it, so a
   local pass never looks like a verification.
-- **The LED ring**, for small spots: the top bar's Agent key, the composer's agent key. Twelve lamps round the agent's
-  avatar: one breathing lamp when idle, a comet while working, all lit in the accent when it waits on you, filling green
-  on a pass, all dark when paused.
-- **The pill** says it in words, as an `output` so a change is read out once. The drawings are `aria-hidden`.
+- **The pill** says it in words, as an `output` so a change is read out once. The A is `aria-hidden`.
 
 Both are dark instruments in every theme, like the terminal, and use only the theme's tokens. Motion follows the
 Motion setting. Ideas taken from the MIOSA study (Dec 2026) and redrawn in AVEL's instrument look: the presence and its
@@ -354,11 +352,11 @@ laid over the work, free opacity sliders, agent brand colours, estimated costs a
 | Problems, tests, pre-flight | output tabs                          | `preflight.run`, `preflight.latest`                                      |
 | Advisory holdout question   | output › Pre-flight                  | `preflight.askAdvisory`                                                  |
 | Log                         | output › Log                         | `session.log`                                                            |
-| Driver, plan, decisions     | agent pane                           | `run.*`, `decision.answer`                                               |
+| Driver, plan, decisions     | agent stream                         | `run.*`, `decision.answer`                                               |
 | Driver and advisor (keypad) | composer key, people button          | `agents.list`, `agents.setRoles`, `agents.tune`                          |
-| Needs you drawer            | status bar › YOU lamp                | `needsYou.list`, `session.subscribe`                                     |
-| Review, take or dismiss     | agent pane › advisor                 | `review.*`, `finding.take`, `finding.dismiss`                            |
-| Boundary                    | agent pane                           | `boundary.keep`, `boundary.allowRead`                                    |
+| Needs you drawer            | chips › N need you                   | `needsYou.list`, `session.subscribe`                                     |
+| Review, take or dismiss     | agent stream › review block          | `review.*`, `finding.take`, `finding.dismiss`                            |
+| Boundary                    | agent stream › boundary block        | `boundary.keep`, `boundary.allowRead`                                    |
 | Hand back, receipt          | sheet                                | `handback.*`, `receipt.*`                                                |
 | Settings                    | sheet                                | `settings.*`, `agents.add`, `agents.test`, `auth.devices`, `auth.revoke` |
 

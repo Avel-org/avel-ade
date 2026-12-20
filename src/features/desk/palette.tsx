@@ -17,7 +17,6 @@ import {
   Scan,
   Send,
   Settings,
-  UserRound,
 } from 'lucide-react'
 import { useEffect } from 'react'
 
@@ -32,14 +31,14 @@ import {
   CommandSeparator,
 } from '@/components/ui/command'
 import { FILES } from '@/demo/files'
-import { MODES } from '@/demo/m4'
+import { MODES, type Mode } from '@/demo/m4'
 import { DESK_STATES } from '@/demo/states'
 import { setSignedIn } from '@/features/start/device'
 import { THEMES, type ThemeChoice } from '@/features/themes/themes'
 
 import { useDesk } from './desk-context'
 
-const MODE_ICON = { solo: UserRound, pair: Users, agent: Bot } as const
+const MODE_ICON = { pair: Users, agent: Bot } satisfies Record<Mode, unknown>
 
 /**
  * Ctrl+K: every command on the desk. Ctrl+P: go to a file. Each command does exactly what its button does. The

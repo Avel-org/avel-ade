@@ -199,7 +199,7 @@ erDiagram
         uuid id PK
         uuid moduleId FK
         uuid holderId FK
-        enum mode "solo | pair | agent"
+        enum mode "pair | agent"
         enum state "active | handed_back | released | expired"
         int fencingToken
         instant takenAt
@@ -216,7 +216,7 @@ erDiagram
         sha commit
         enum verdict "verified | failed"
         enum trust "sealed | split | client_hosted"
-        enum mode "solo | pair | agent"
+        enum mode "pair | agent"
         sha256 eventLogHead
         int eventCount
         int lockedPassed
@@ -605,7 +605,7 @@ Each thing the desk shows, and where it comes from. If a screen needs something 
 | On screen                                           | From                                                          |
 | --------------------------------------------------- | ------------------------------------------------------------- |
 | Breadcrumb (Northwind booking › M4 Refunds)         | MISSION.name, WORK_ORDER.name                                 |
-| Who drives (Solo, Pair, Agent drives)               | LEASE.mode                                                    |
+| Who drives (Pair, Agent drives)                     | LEASE.mode                                                    |
 | Tabs, file tree, locked marks                       | ROOM working tree, TERRITORY_RULE                             |
 | Iyo's idea, old and new, Accept, Reject             | SUGGESTION                                                    |
 | Agent picker, roles                                 | AGENT_PROFILE, AGENT_RUN.role                                 |

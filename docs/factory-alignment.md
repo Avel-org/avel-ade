@@ -235,7 +235,7 @@ The two repos use different words for the same things. Each row picks one; the o
 | Local checks                | pre-flight (not verified)      | pre-flight                   | **pre-flight (not verified)** wherever a result is shown                                                     | ADE (A1)                       |
 | The receipt's outcome       | verdict: verified, pass, fail  | verdict, and CHECKED or VOID | **verdict** for the factory's outcome; **CHECKED / VOID** only for whether the signature and digest check    | Both docs (F8, A6)             |
 | Holding a module            | lease, claim (backend spec §8) | lease                        | **lease**                                                                                                    | Factory (backend spec §8)      |
-| Modes                       | pair, solo, agent              | Pair, Solo, Agent drives     | Same values; "Agent drives" is the screen label for `agent`                                                  | —                              |
+| Modes                       | pair, solo, agent              | Pair, Agent drives           | **pair, agent**. The ADE dropped `solo` on Dec 19 (`LeaseMode`); the factory spec should drop it too         | Factory (open)                 |
 | What the ADE sends back     | submission bundle              | hand-back bundle             | **hand-back bundle** for driven work; **submission bundle** for outside work (CR-65); one shape (section 7)  | Both                           |
 | A second agent that reviews | reviewer (Brennan, Zane)       | advisor                      | **advisor** in the ADE (read-only, during the work); **reviewer** in the factory (at the gates)              | — (different roles, keep both) |
 

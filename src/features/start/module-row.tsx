@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
-import { AgentAvatar, PersonAvatar } from '@/components/brand/avatar'
+import { AgentMark, PersonAvatar } from '@/components/brand/avatar'
 import { Lcd, Led } from '@/components/instruments'
 import { Button } from '@/components/ui/button'
 import { Keycap } from '@/components/ui/kbd'
@@ -77,9 +77,7 @@ function People({ people }: { people: ModuleCard['people'] }) {
     <span className="flex items-center -space-x-1" title={people.map((p) => p.name).join(', ')}>
       {people.map((p) =>
         p.agent ? (
-          <span key={p.name} className="rounded-full ring-2 ring-card">
-            <AgentAvatar name={p.agent} size={24} tool={toolOf(p.agent)} />
-          </span>
+          <AgentMark key={p.name} tool={toolOf(p.agent)} size={24} className="ring-2 ring-card" />
         ) : (
           <PersonAvatar key={p.name} initials={p.initials ?? '?'} className="size-6 text-label ring-2 ring-card" />
         ),

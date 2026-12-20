@@ -1,7 +1,6 @@
 import { CircleDashed, ListChecks, X } from 'lucide-react'
 import { useState } from 'react'
 
-import { AgentAvatar } from '@/components/brand/avatar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
@@ -59,10 +58,7 @@ export function HandoverNote({
                   <li key={l.id} className="flex items-start gap-2 text-ui leading-5">
                     <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1">{l.text}</span>
-                    <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                      {l.by ? <AgentAvatar name={l.by} size={16} /> : null}
-                      {l.by ?? 'You'}
-                    </span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{l.by ?? 'You'}</span>
                     {!l.by && !locked ? (
                       <Button
                         variant="ghost"

@@ -12,7 +12,7 @@ import { type Dock, type Layout, SIZE, useLayout } from './use-layout'
 import type { ThemeChoice } from '@/features/themes/themes'
 import { useTheme } from '@/features/themes/use-theme'
 
-import { AgentPane } from '@/features/agent/agent-pane'
+import { AgentStream } from '@/features/agent/stream'
 import { presenceOf } from '@/features/agent/presence'
 import { AT, WINDOW } from '@/features/editor/fix'
 import { DeskBanner } from './desk-banner'
@@ -24,15 +24,15 @@ import { NeedsDrawer } from './needs-drawer'
 import { type NeedGo, needsOf } from './needs'
 import { Palette } from './palette'
 import { Settings } from '@/features/settings/settings'
-import { StatusBar } from './status-bar'
+import { DeskChips } from './desk-chips'
 import { TopBar } from './top-bar'
 import { Workspace } from './workspace'
 
 /**
- * The desk is a stage: the code in the middle, and docks around it that open, close and resize from their own edge.
- * The workspace (Ctrl+B) on the left, the agent (Ctrl+Alt+B) on the right, the output panel (Ctrl+J) under the code;
- * Ctrl+\ shows only the code, and Esc leaves. The mode switch and one next-step key sit on top, the instruments along
- * the bottom. New chrome goes into a dock, the palette or an existing bar, never a new bar (desk.test.tsx counts them).
+ * The desk, laid out as Warp's window: the workspace on the left (Ctrl+B), the agent's stream in the middle with the
+ * one input at its foot (Ctrl+Alt+B), and the code on the right, with the output panel under it (Ctrl+J). Ctrl+\ shows
+ * only the code. Each dock is resized from its edge, and the layout is remembered on this device. One hairline marks
+ * each open dock's edge and nothing else; there is no status bar (its parts are the chips under the input).
  */
 export function Desk({
   mode,
@@ -88,6 +88,7 @@ function DeskLayout({
   const ag = useEnterExit(layout.agent && !focus)
   const needs = desk.demo === 'no-agents' ? [] : needsOf({ ...desk, run, driver })
   const waitingCount = needs.filter((n) => n.kind === 'needs').length
+  const chips = <DeskChips needs={waitingCount} />
   // The window's title carries the module and, while something waits on you, a dot and the count (seen in the taskbar).
   useEffect(() => {
     document.title = `${waitingCount ? `● ${waitingCount} · ` : ''}${M4.module} — AVEL`
@@ -142,7 +143,6 @@ function DeskLayout({
       <TopBar
         mode={mode}
         suggestionOpen={mode === 'pair' && sugg === 'open'}
-        onMode={setMode}
         workspaceOpen={layout.workspace && !focus}
         onWorkspace={() => toggle('workspace')}
         agentOpen={layout.agent && !focus}
@@ -151,8 +151,7 @@ function DeskLayout({
         onOutput={() => toggle('output')}
         paused={run.paused}
         onPause={togglePause}
-        onTakeOver={() => setMode('solo')}
-        presence={presence.state}
+        onTakeOver={() => setMode('pair')}
       />
       <DeskBanner />
       {desk.demo === 'loading' ? (
@@ -176,36 +175,46 @@ function DeskLayout({
               {handle('workspace', 'right', 'workspace')}
             </div>
           ) : null}
+          {ag.shown ? (
+            <div
+              className={cn(
+                narrow
+                  ? 'desk-overlay absolute inset-y-0 left-0 z-20 w-[min(560px,92vw)] shadow-popover'
+                  : 'relative max-w-[55vw] shrink-0',
+                enterExitClass(ag.phase, 'left', narrow),
+              )}
+              style={narrow ? undefined : { width: layout.size.agent }}
+            >
+              <AgentStream
+                className="h-full border-r border-line-row"
+                mode={mode}
+                run={run}
+                presence={presence}
+                onDecide={decide}
+                chips={chips}
+              />
+              {handle('agent', 'right', 'agent')}
+            </div>
+          ) : null}
           <Editor
             outputOpen={layout.output && !focus}
             onOutput={() => toggle('output')}
             outputHeight={layout.size.output}
             outputHandle={handle('output', 'top', 'output panel')}
           />
-          {ag.shown ? (
-            <div
-              className={cn(
-                narrow
-                  ? 'desk-overlay absolute inset-y-0 right-0 z-20 w-[min(380px,92vw)] shadow-popover'
-                  : 'relative max-w-[40vw] shrink-0',
-                enterExitClass(ag.phase, 'right', narrow),
-              )}
-              style={narrow ? undefined : { width: layout.size.agent }}
-            >
-              <AgentPane
-                className="h-full border-l border-line-row"
-                mode={mode}
-                run={run}
-                presence={presence}
-                onDecide={decide}
-                onClose={() => toggle('agent', false)}
-              />
-              {handle('agent', 'left', 'agent')}
-            </div>
-          ) : null}
         </main>
       )}
-      <StatusBar theme={theme} onTheme={pickTheme} glass={glass} needs={waitingCount} />
+      {/* With the agent hidden, its chips keep a thin bar of their own, so nothing they show goes missing. */}
+      {ag.shown ? null : (
+        <footer
+          data-bar="status"
+          data-glass-surface="clear"
+          aria-label="Status bar"
+          className="@container flex h-9 shrink-0 items-center gap-1 overflow-hidden px-2"
+        >
+          {chips}
+        </footer>
+      )}
       <NeedsDrawer items={needs} onGo={goTo} />
       <HandBack />
       <Settings

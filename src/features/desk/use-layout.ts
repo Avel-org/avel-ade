@@ -15,7 +15,7 @@ export interface Layout {
 
 export const SIZE: Record<Dock, { min: number; max: number; start: number }> = {
   workspace: { min: 200, max: 420, start: 248 },
-  agent: { min: 300, max: 560, start: 340 },
+  agent: { min: 360, max: 900, start: 600 },
   output: { min: 160, max: 640, start: 300 },
 }
 

@@ -34,8 +34,8 @@ AVEL has two halves.
 ### 1.2 The job of the ADE
 
 A person signs in on their device, picks a module, takes its **lease** (one holder at a time), and works in one of
-three modes: **Solo** (they type), **Pair** (an agent suggests, they accept or reject) or **Agent drives** (an agent
-works through a plan and stops at checkpoints for their decisions). A second agent from another provider can
+two modes, both one agent and them: **Pair** (the agent suggests, they accept or reject) or **Agent drives** (the
+agent works through a plan and stops at checkpoints for their decisions). Solo (typing alone) was removed on Dec 19. A second agent from another provider can
 **advise**: it reads and suggests, and never changes files. Before handing back, the ADE runs **pre-flight** (typecheck,
 lint, the locked tests) on the device. Then it **hands back** the commit and a record of everything that happened, and
 later checks the factory's receipt on the device.
@@ -360,10 +360,15 @@ the signals, code colours) 4.5:1 over the brightest and darkest parts of the ima
 keys and wells are the text colour at low alpha, so they fit any image, and menus, sheets and the palette stay solid.
 The built-in images are solved ahead of time (`npm run glass`); your own is measured on this device by the same solver
 (`glass/contrast.ts`). It replaced per-panel glass, whose frosting, halos and sliders made readability depend on where a
-panel sat. Paper and Datasheet can't reach full contrast over the bright images; Settings says so.
+panel sat. Over an image the quieter text colours are lifted toward the text colour (`glass/inks.ts`), so the overlay
+can be lighter and about twice as much picture shows; every built-in image now reaches full contrast in every theme.
 
-**The desk is a stage.** The code in the middle, docks around it that open, close and resize from their own edge, one
-next-step key in the top bar, and a budget of three bars that a test holds.
+**The desk follows Warp's layout.** The workspace, the agent's stream with one input at its foot, then the code; docks
+that open, close and resize from their own edge; one next-step key in the top bar; the chips under the input in place
+of a status bar; and a budget of two bars that a test holds.
+
+**An agent's look: its tool's mark and its name, nothing more.** Agents are shown by name and tool mark (`AgentMark`),
+with no avatar, face or character, and no lamps on the desk. People keep their initials.
 
 ---
 
@@ -576,20 +581,20 @@ open-question sections of each reference doc.
 
 ## Words
 
-| Word                     | Means                                                                                                                                                            |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Factory                  | AVEL's server side: hands out work, reruns everything in its own room, signs receipts                                                                            |
-| Mission, module          | A client project, and one piece of it that one person takes at a time                                                                                            |
-| Work order               | What the factory says a module is: its branch, owned and protected files, version and tests                                                                      |
-| Owned, protected files   | What a module may change; what nobody on the device may change (the tests and their setup). Gate 3 uses the same lists                                           |
-| Lease, fencing token     | Holding a module, one holder at a time; the token on every write proves the lease is still yours                                                                 |
-| Locked tests, holdouts   | Acceptance tests you can read but not change; hidden tests only the factory runs: a deciding set (Gate 5 only) and an advisory set you may ask about a few times |
-| Solo, Pair, Agent drives | You type; an agent suggests and you decide; an agent works and stops for your decisions                                                                          |
-| Driver, advisor          | The agent that may change files; a second agent, from another provider, that only reads and suggests                                                             |
-| Suggestion, decision     | A proposed edit to accept or reject; a choice the agent can't make alone                                                                                         |
-| Pre-flight               | Typecheck, lint and locked tests on this device; never "verified"                                                                                                |
-| Tree hash                | A hash of the working tree's contents; ties a pre-flight to the exact code it checked                                                                            |
-| The log, the ledger      | The append-only, hash-chained record of a session; the table of commands in flight and their delivery                                                            |
-| Hand back                | Sending the commit and the log's head to the factory                                                                                                             |
-| Receipt, CHECKED, VOID   | The factory's signed verdict; whether it checks on this device                                                                                                   |
-| Signal                   | The second default theme: a late-2000s console dashboard in deep blue, dark and light                                                                            |
+| Word                   | Means                                                                                                                                                            |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Factory                | AVEL's server side: hands out work, reruns everything in its own room, signs receipts                                                                            |
+| Mission, module        | A client project, and one piece of it that one person takes at a time                                                                                            |
+| Work order             | What the factory says a module is: its branch, owned and protected files, version and tests                                                                      |
+| Owned, protected files | What a module may change; what nobody on the device may change (the tests and their setup). Gate 3 uses the same lists                                           |
+| Lease, fencing token   | Holding a module, one holder at a time; the token on every write proves the lease is still yours                                                                 |
+| Locked tests, holdouts | Acceptance tests you can read but not change; hidden tests only the factory runs: a deciding set (Gate 5 only) and an advisory set you may ask about a few times |
+| Pair, Agent drives     | An agent suggests and you decide; an agent works and stops for your decisions (Solo was removed)                                                                 |
+| Driver, advisor        | The agent that may change files; a second agent, from another provider, that only reads and suggests                                                             |
+| Suggestion, decision   | A proposed edit to accept or reject; a choice the agent can't make alone                                                                                         |
+| Pre-flight             | Typecheck, lint and locked tests on this device; never "verified"                                                                                                |
+| Tree hash              | A hash of the working tree's contents; ties a pre-flight to the exact code it checked                                                                            |
+| The log, the ledger    | The append-only, hash-chained record of a session; the table of commands in flight and their delivery                                                            |
+| Hand back              | Sending the commit and the log's head to the factory                                                                                                             |
+| Receipt, CHECKED, VOID | The factory's signed verdict; whether it checks on this device                                                                                                   |
+| Signal                 | The second default theme: a late-2000s console dashboard in deep blue, dark and light                                                                            |

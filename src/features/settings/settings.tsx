@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 
 import { FACTORY_CONTRACT } from '@/contract/factory'
-import { AgentAvatar } from '@/components/brand/avatar'
+import { AgentMark } from '@/components/brand/avatar'
 import { ProviderIcon } from '@/components/brand/provider-icon'
 import { Button } from '@/components/ui/button'
 import { CodeView } from '@/features/editor/code-view'
@@ -20,7 +20,6 @@ import { type SettingsSection, useDesk } from '@/features/desk/desk-context'
 import { AddAgent } from './add-agent'
 import { Appearance } from './appearance'
 import { AgentAccess } from './agent-access'
-import { CharacterBuilder } from './character-builder'
 import { DeviceSection } from './device-section'
 import { Group, Row } from './parts'
 
@@ -147,13 +146,7 @@ export function Settings({
                     <Row
                       as="li"
                       key={a.name}
-                      lead={
-                        a.role === 'Set up' ? (
-                          <AgentAvatar size={28} />
-                        ) : (
-                          <CharacterBuilder name={a.name} tool={'tool' in a ? a.tool : undefined} />
-                        )
-                      }
+                      lead={<AgentMark tool={'tool' in a ? a.tool : undefined} size={28} />}
                       label={a.name}
                       hint={
                         <span className="flex items-center gap-1.5 truncate">

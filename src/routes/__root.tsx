@@ -1,11 +1,5 @@
 import { createRootRoute, Outlet, useRouterState } from '@tanstack/react-router'
 
-import { setCharacterDefaults } from '@/components/brand/character'
-import { CHARACTERS } from '@/demo/m4'
-
-// Demo: the known agents' characters. With the engine they come with each agent profile.
-setCharacterDefaults(CHARACTERS)
-
 // Each new page fades in (enter only: the old one is already gone). Keyed by path, so a change of ?demo= or a sheet
 // opening doesn't replay it.
 function Page() {

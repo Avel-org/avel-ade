@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { AgentAvatar } from '@/components/brand/avatar'
+import { AgentMark } from '@/components/brand/avatar'
 import { ModelIcon, ProviderIcon } from '@/components/brand/provider-icon'
 import { Led } from '@/components/instruments'
 import { Button } from '@/components/ui/button'
@@ -37,7 +37,7 @@ function Key({
   return (
     <Choice name={group} checked={checked} disabled={disabled} onChange={onPick} className={KEY}>
       {agent ? <Led state="live" className="absolute top-1.5 right-1.5 size-1.5" /> : null}
-      <AgentAvatar name={agent?.name} size={24} tool={agent?.tool} />
+      <AgentMark tool={agent?.tool} size={24} />
       <span className="w-full truncate font-medium">{agent?.name ?? 'Nobody'}</span>
       <span className="w-full truncate text-xs text-muted-foreground">{note}</span>
     </Choice>

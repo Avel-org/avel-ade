@@ -28,9 +28,9 @@ export function HandBack() {
   const [step, setStep] = useState<Step>('review')
   const [stage, setStage] = useState(0)
   const [proof, setProof] = useState<{ signed: SignedReceipt; key: ArrayBuffer } | null>(null)
-  // The handover note: the driver's lines (none in Solo, where you drove) and the ones you add.
+  // The handover note: the driver's lines and the ones you add.
   const [own, setOwn] = useState<NoteLine[]>([])
-  const driver = mode === 'solo' ? undefined : 'Iyo'
+  const driver = 'Iyo'
   const agentLines: NoteLine[] = driver
     ? [
         ...M4.handover.checked.map((text, i) => ({ id: `a-c${i}`, list: 'checked' as const, text, by: driver })),
@@ -53,7 +53,7 @@ export function HandBack() {
     ['Commit', `${bundle.commit} on ${M4.branch}`],
     ['Log', `${bundle.log.eventCount.toLocaleString('en-US')} events · head ${bundle.log.headHash}`],
     ['Approvals', `${approvals}, all in the log`],
-    ['Driven by', mode === 'solo' ? 'You' : `You, with ${driver} (Claude Code · Sonnet 5.5)`],
+    ['Driven by', `You, with ${driver} (Claude Code · Sonnet 5.5)${mode === 'agent' ? ', driving' : ''}`],
     ['Boundary', `${bundle.boundary.writesRefused} write outside the module refused, kept`],
     ['Work order', `v${bundle.workOrderVersion} · rules v${bundle.rulesVersion} · library ${bundle.libraryRelease}`],
   ]

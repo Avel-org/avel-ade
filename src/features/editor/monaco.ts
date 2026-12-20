@@ -20,7 +20,8 @@ loader.config({ monaco })
 // The demo files import modules that aren't in the demo, so the editor shows code without red squiggles.
 monaco.typescript.typescriptDefaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: false })
 
-const css = (name: string) => longHex(getComputedStyle(document.documentElement).getPropertyValue(name))
+// Read from <body>: over an image, the lifted text colours are set there (glass/inks.ts), and body sees the theme's too.
+const css = (name: string) => longHex(getComputedStyle(document.body).getPropertyValue(name))
 
 /** A theme's own code colours (`--syn-*`), where it sets them; otherwise Monaco's. All at least 4.5:1. */
 function syntax() {

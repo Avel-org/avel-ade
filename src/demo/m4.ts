@@ -1,5 +1,4 @@
 // Demo data: one module of an invented project, M4 Refunds of "Northwind booking". Every name and number is made up.
-import type { Character } from '@/components/brand/character'
 import type { HandBackBundle, LeaseMode, WorkOrder } from '@/contract/factory'
 
 export type Mode = LeaseMode
@@ -51,19 +50,11 @@ export interface TreeNode {
 }
 
 export const MODES: { id: Mode; label: string }[] = [
-  { id: 'solo', label: 'Solo' },
   { id: 'pair', label: 'Pair' },
   { id: 'agent', label: 'Agent drives' },
 ]
 
 /** The tool an agent persona runs in (Claude Code, Codex…), if AVEL knows it. */
-// The demo agents' own characters (with the engine: each agent profile's `character`). Any other agent gets one
-// picked from its name.
-export const CHARACTERS: Record<string, Character> = {
-  Iyo: { body: 'capsule', eyes: 'dots', top: 'antenna', colour: 1 },
-  Brennan: { body: 'key', eyes: 'visor', top: 'ears', colour: 4 },
-}
-
 export const toolOf = (name?: string): string | undefined => {
   const a = M4.agents.find((x) => x.name === name)
   return a && 'tool' in a ? a.tool : undefined
@@ -80,7 +71,7 @@ export const M4 = {
   owned: WORK_ORDER.owned.join(', '),
   protected: WORK_ORDER.protected,
   budget: WORK_ORDER.spendBudgetUsd,
-  spend: { solo: 0.12, pair: 1.84, agent: 3.1 } satisfies Record<Mode, number>,
+  spend: { pair: 1.84, agent: 3.1 } satisfies Record<Mode, number>,
   leaseMinutes: 41,
   // Holdouts: hidden tests only the factory runs. The deciding set runs only at Gate 5 and is never asked about. A
   // separate advisory set can be asked about, pass or fail for the whole set, a few times over the module's life: the

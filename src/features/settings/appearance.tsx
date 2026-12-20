@@ -1,8 +1,7 @@
 import { useState } from 'react'
 
-import { AgentAvatar } from '@/components/brand/avatar'
 import { Lcd, LedRow } from '@/components/instruments'
-import { AvelA, LedRing } from '@/components/presence'
+import { AvelA } from '@/components/presence'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -48,9 +47,6 @@ function TestPanel() {
         />
         <Lcd>3/3 · 12:04</Lcd>
         <span className="ml-auto flex items-center gap-3">
-          <LedRing state="needs" size={30}>
-            <AgentAvatar name="Iyo" size={18} />
-          </LedRing>
           <AvelA state="done" size={44} />
         </span>
       </div>

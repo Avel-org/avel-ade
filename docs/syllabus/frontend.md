@@ -51,7 +51,7 @@ demo data) is done once per feature, as each backend module lands.
 | #   | Lesson                                      | Code                                                                  |
 | --- | ------------------------------------------- | --------------------------------------------------------------------- |
 | 0   | Foundations: tokens, primitives, rule tests | `src/styles/app.css`, `src/components/ui`, `src/lib`, `src/*.test.ts` |
-| 1   | The presence and characters                 | `components/presence.tsx`, `components/brand`                         |
+| 1   | The presence                                | `components/presence.tsx`, `components/brand`                         |
 | 2   | start                                       | `features/start`                                                      |
 | 3   | desk                                        | `features/desk`                                                       |
 | 4   | editor                                      | `features/editor`                                                     |
@@ -103,15 +103,15 @@ right once and every screen improves; skip them and every screen drifts.
 
 ---
 
-## Lesson 1. The presence and agent characters
+## Lesson 1. The presence
 
-**What it is.** How AVEL shows what an agent is doing: the A for large spots, the LED ring for small ones, the pill in
-words, and each agent's character with its mood.
+**What it is.** How AVEL shows what an agent is doing: the A for large spots and the pill in words. An agent itself is
+shown only by its name and its tool's mark (`AgentMark`): no ring, avatar or character.
 
 **Why it's needed.** People glance, they don't read. One look should say whether an agent is idle, working, waiting
 on you, done or paused, and every drawing must say the same thing.
 
-**Read first.** `frontend-modules.md` → The presence and Agent characters; `features/agent/presence.ts` (`presenceOf`).
+**Read first.** `frontend-modules.md` → The presence and Agents are shown by their tool; `features/agent/presence.ts` (`presenceOf`).
 
 **Approach.** State comes from `presenceOf()` only. Drawings are `aria-hidden`; the pill (an `output`) carries the
 words. Motion is CSS under the Motion setting.
@@ -120,13 +120,12 @@ words. Motion is CSS under the Motion setting.
 
 | What goes wrong                                 | Why                                                              | Catch it with                                                 |
 | ----------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------- |
-| The A, the ring and the pill disagree           | One of them computes its own state                               | Everything reads `presenceOf()`; a test per state             |
+| The A and the pill disagree                     | One of them computes its own state                               | Everything reads `presenceOf()`; a test per state             |
 | A screen reader announces every animation frame | The drawing isn't hidden, or the pill re-renders text constantly | `aria-hidden` drawings; the pill changes only on state change |
 | A local pass looks like a verification          | The ringed tick used for pre-flight                              | The ring is only for a checked factory receipt                |
 | Motion keeps running in Still or reduced motion | An animation outside the motion tokens                           | `motion.test.ts`; a screenshot with reduced motion            |
-| An agent's character uses amber                 | A new colour added to the list                                   | The colour list excludes amber; a test                        |
 
-**Done when.** Each of the five states looks and reads the same in the A, the ring, the pill and the character.
+**Done when.** Each of the five states looks and reads the same in the A and the pill.
 
 ---
 
@@ -160,8 +159,8 @@ sends anything.
 
 ## Lesson 3. desk
 
-**What it is.** The shell around one module: layout, top bar, workspace sidebar, status bar, the command palette,
-banners, the YOU lamp and the Needs you drawer.
+**What it is.** The shell around one module: Warp's layout, top bar, workspace sidebar, the chips under the input,
+the command palette, banners, and the Needs you drawer.
 
 **Why it's needed.** It's where builders spend their day. Every other desk feature lives inside it, and its banners
 are how the app says the lease is lost, the device is offline or recovery is under way.
@@ -179,7 +178,7 @@ when the state does. Under 1100px the side panels float over the editor, one at 
 | The palette and the button do different things  | The palette got its own copy of the logic | Both call one function; `flows.test.tsx`                |
 | A shortcut fights Monaco's                      | Both listen for the same keys             | Check Monaco's bindings; a test with the editor focused |
 | A banner is dismissed while the problem remains | A close button was added                  | No close on state banners; a flow test                  |
-| The YOU lamp lights for nothing                 | It counts closed items                    | It reads only "needs you" items; a test                 |
+| The "needs you" chip lights for nothing         | It counts closed items                    | It reads only "needs you" items; a test                 |
 | The layout breaks on a narrow window            | A fixed width                             | Screenshots at 1024 and 900 wide                        |
 | Focus is lost after closing a sheet             | Focus not returned to the trigger         | Radix handles it; a keyboard test                       |
 
@@ -218,8 +217,8 @@ not a fail. A commit reads as on the branch only after `code.synced`.
 **What it is.** The agent pane: driver and advisor tabs, the plan, the keypad picker, the composer, the boundary card,
 and the second yes on a one-way choice.
 
-**Why it's needed.** It's how a person works with an agent without losing control. The modes (Solo, Pair, Agent
-drives) live mostly here.
+**Why it's needed.** It's how a person works with an agent without losing control. The modes (Pair and Agent
+drives; Solo was removed) live mostly here.
 
 **Read first.** `frontend-modules.md` → agent; [`modes.md`](../modes.md) (the planned shared plan and mode changes).
 
@@ -432,5 +431,5 @@ Windows first.
 
 ## What's next after these lessons
 
-The product work in [`modes.md`](../modes.md): the shared plan for every mode, Solo's guide panel, plan approval in Agent
+The product work in [`modes.md`](../modes.md): the shared plan for both modes, Unstuck in Pair, plan approval in Agent
 drives, Pair's step links, and the fleet view. Each will get its own lesson here when it's built.

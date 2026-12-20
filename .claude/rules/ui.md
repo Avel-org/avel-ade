@@ -18,5 +18,9 @@ paths:
 - Hairlines: a line only where an edge does work (a dock's edge, above the composer, the editor/output split, a sheet's
   header and footer), in `border-line-row`, never `border-border`. Group rows with space or a faint tint.
   `src/hairlines.test.ts` holds each file to its count.
-- The desk is a stage: new chrome goes into a dock, the palette or an existing bar, never a new bar.
+- The desk follows Warp: workspace, the agent's stream with one input, the code. New chrome goes into a dock, the
+  chips under the input or the palette, never a new bar across the window (the desk test counts `data-bar`). Agent
+  output is blocks of text, not cards or bubbles; every run or check says `local · not verified` unless the factory
+  signed it. No lamps, agent avatars or characters, or visible panel titles on the desk. An agent is its name and its
+  tool's mark (`AgentMark`).
 - Using the `needs` accent in a new file means adding that file to `src/accent.test.ts`, with the reason.

@@ -9,6 +9,7 @@ const key = (k: Partial<KeyboardEvent>) =>
 describe('the desk layout', () => {
   it('starts with the code given the room: only the agent open, every dock at its starting size', () => {
     expect(readLayout(null)).toEqual({ workspace: false, output: false, agent: true, size: starts })
+    expect(readLayout(null).size).toEqual({ workspace: 248, agent: 600, output: 300 })
   })
 
   it('keeps only the right kinds, and clamps sizes to each dock’s range', () => {
@@ -33,7 +34,7 @@ describe('the desk layout', () => {
   })
 
   it('rounds to whole pixels', () => {
-    expect(clampSize('agent', 333.6)).toBe(334)
+    expect(clampSize('agent', 433.6)).toBe(434)
     expect(readLayout(JSON.stringify({ size: { output: 250.4 } })).size.output).toBe(250)
   })
 

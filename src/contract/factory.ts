@@ -51,7 +51,12 @@ export const OPERATIONS = {
 } as const
 export type Operation = keyof typeof OPERATIONS
 
-export type LeaseMode = 'solo' | 'pair' | 'agent'
+/**
+ * How the module is worked: always one agent and you. Pair: the agent suggests, you decide each change. Agent drives:
+ * the agent works the plan, you answer its decisions. (Solo, you alone at the keys, was removed on Dec 19: typing
+ * code by hand isn't the standard this product is built for.)
+ */
+export type LeaseMode = 'pair' | 'agent'
 
 /**
  * A module's work order. One list of owned and protected paths, shared with Gate 3 (R3), and the versions of the

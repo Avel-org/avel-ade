@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
-import { GLASS_DEFAULT, MAX_SCRIM, STRENGTH_STEPS, TONES, WALLPAPERS } from './glass'
-import { OWN_INKS, TEXT_COLOURS, THEMES } from '@/features/themes/themes'
-import type { RGB } from './contrast'
+import { GLASS_DEFAULT, LIFT, MAX_SCRIM, STRENGTH_STEPS, TONES, WALLPAPERS } from './glass'
+import { OWN_INKS, TEXT_COLOURS, THEMES, inksFor } from '@/features/themes/themes'
+import { contrastRgb, hexToRgb, mixHex, type RGB } from './contrast'
+import { liftedInks, liftedVars } from './inks'
 import { fitTheme, lookFor, needFor, readGlass } from './use-glass'
 
 const theme = (id: string) => THEMES.find((t) => t.id === id)!
@@ -32,8 +33,8 @@ describe('the backdrop table', () => {
   })
 
   // Pinned so a change to the solver, the theme or the image shows up here.
-  it('keeps the solved answer for AVEL dark over Dusk Shrine', () => {
-    expect(needFor('dusk-shrine', theme('avel-dark'), null)).toEqual({ tone: 3, scrim: 0.73, met: true })
+  it('keeps the solved answer for AVEL dark over Dusk Shrine: overlay 0.37 on a toned image, with the quieter colours lifted', () => {
+    expect(needFor('dusk-shrine', theme('avel-dark'), null)).toEqual({ tone: 4, scrim: 0.37, met: true })
   })
 
   it('caps the strength where the text needs it', () => {
@@ -46,8 +47,8 @@ describe('the backdrop table', () => {
 
   it('moves an old glass setting to the backdrop’s', () => {
     const old = JSON.stringify({ on: true, wallpaper: 'neon-rain', dim: 20, blur: 14, frost: true })
-    expect(readGlass(old)).toEqual({ on: true, wallpaper: 'neon-rain', strength: 40 })
-    expect(readGlass(JSON.stringify({ strength: 33 })).strength).toBe(40)
+    expect(readGlass(old)).toEqual({ on: true, wallpaper: 'neon-rain', strength: GLASS_DEFAULT.strength })
+    expect(readGlass(JSON.stringify({ strength: 33 })).strength).toBe(GLASS_DEFAULT.strength)
     expect(readGlass('not json')).toEqual(GLASS_DEFAULT)
     expect(STRENGTH_STEPS).toContain(GLASS_DEFAULT.strength)
   })
@@ -68,6 +69,27 @@ describe('the backdrop table', () => {
     expect(needFor('own', theme('avel-dark'), null)).toBeNull() // still measuring
     expect(lookFor(GLASS_DEFAULT, null).measuring).toBe(true)
     expect(fitTheme('own', dark, theme('avel-dark'))!.base).toBe('dark')
+  })
+
+  it('lifts only the quieter colours over an image, toward the text colour, so each reads better than before', () => {
+    for (const t of THEMES) {
+      const own = inksFor(t)
+      const lifted = liftedInks(t)
+      expect(lifted.foreground).toBe(own.foreground)
+      expect(lifted.muted).toBe(mixHex(own.foreground, own.background, LIFT.muted))
+      const bg = hexToRgb(own.background)
+      const gain = (a: string, b: string) => contrastRgb(hexToRgb(a), bg) - contrastRgb(hexToRgb(b), bg)
+      expect(gain(lifted.dim, own.dim)).toBeGreaterThanOrEqual(-0.01)
+      lifted.extra!.forEach((c, i) => expect(gain(c, own.extra![i])).toBeGreaterThanOrEqual(0)) // toward white or black
+      // every lifted colour has a variable to land in, and nothing else is touched
+      const vars = liftedVars(t)
+      expect(vars.length).toBe(2 + own.extra!.length)
+      expect(
+        vars.every(([n]) =>
+          /^--(muted-foreground|dim|needs-foreground|ok-foreground|destructive-foreground|syn-\w+)$/.test(n),
+        ),
+      ).toBe(true)
+    }
   })
 })
 
