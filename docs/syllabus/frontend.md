@@ -33,15 +33,15 @@ The lessons below are grouped by module, for learning. The **build** follows `fr
 engine has to keep pace: each frontend step needs the backend steps named here (see the
 [backend syllabus](backend.md)).
 
-| Step | Build                             | Status      | Lessons     | Needs from the backend                                |
-| ---- | --------------------------------- | ----------- | ----------- | ----------------------------------------------------- |
-| 1    | Every screen on demo data         | **Done**    | 0–10        | nothing                                               |
-| 2    | Tauri shell                       | Not started | 12          | an engine binary to start (backend Lesson 0 onward)   |
-| 3    | Engine client and live events     | Not started | 11          | the engine API and `session.subscribe` (Lessons 2, 6) |
-| 4    | Start screens on the engine       | Not started | 2, 11       | auth and factory (Lessons 10, 11)                     |
-| 5    | Desk, editor, agent on the engine | Not started | 3, 4, 5, 11 | workspace, fence, agents, approvals, checks (4–9)     |
-| 6    | Settings on the engine            | Not started | 7, 11       | settings, agents, auth (3, 7, 11)                     |
-| 7    | Remove `src/demo` from the app    | Not started | 11          | handback and receipts (12, 13)                        |
+| Step | Build                             | Status                                  | Lessons     | Needs from the backend                                |
+| ---- | --------------------------------- | --------------------------------------- | ----------- | ----------------------------------------------------- |
+| 1    | Every screen on demo data         | **Done**                                | 0–10        | nothing                                               |
+| 2    | Tauri shell                       | **Done** (development, stand-in engine) | 12          | an engine binary to start (backend Lesson 0 onward)   |
+| 3    | Engine client and live events     | Not started                             | 11          | the engine API and `session.subscribe` (Lessons 2, 6) |
+| 4    | Start screens on the engine       | Not started                             | 2, 11       | auth and factory (Lessons 10, 11)                     |
+| 5    | Desk, editor, agent on the engine | Not started                             | 3, 4, 5, 11 | workspace, fence, agents, approvals, checks (4–9)     |
+| 6    | Settings on the engine            | Not started                             | 7, 11       | settings, agents, auth (3, 7, 11)                     |
+| 7    | Remove `src/demo` from the app    | Not started                             | 11          | handback and receipts (12, 13)                        |
 
 Two things this means in practice: the Tauri shell (Lesson 12) is built second, not last; and Lesson 11 (moving off
 demo data) is done once per feature, as each backend module lands.

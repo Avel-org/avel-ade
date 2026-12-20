@@ -45,11 +45,26 @@ Every version is pinned exact in `package.json`; `overrides` pins `dompurify`. `
 | Provider marks | `@lobehub/icons-static-svg` 1.107.0 (MIT)                                | The tools' and models' real marks, in colour (`provider-icon.tsx`)       |
 | Tests          | Vitest 5, Testing Library, jsdom                                         | Tests next to the code, rendering the real routes                        |
 | Lint, format   | oxlint (with jsx-a11y), Prettier with the Tailwind plugin                | Fast; class order settled by a tool, not review                          |
+| Desktop shell  | Tauri 2.13 (`src-tauri/`, Rust, MSVC), WebView2; `keyring` for the token | A small app on the system's webview; Rust stays thin (section 9, step 2) |
 | Later          | an oRPC client from `packages/engine-contract`, TanStack Query for calls | The factory's app uses the same pair, so people can move between repos   |
 
 ## 3. Repo layout (today)
 
 The folder map is in the [README](../README.md#layout); the boundaries between folders are in section 4 below.
+
+**The desktop shell** (`src-tauri/`, Proposed, built Dec 19 for development) does only what the shell is for: it opens
+the window, reads the factory token from Windows Credential Manager, starts the engine, and hands the engine's port and
+a per-launch token to the UI. Its contract with the engine:
+
+- the shell writes one JSON line on the engine's stdin, `{ apiToken, factoryToken }`; tokens never go on the command
+  line or in the environment;
+- the engine listens on 127.0.0.1 only and prints one line, `{ port }`;
+- the engine answers only with the per-launch token, and exits when its stdin closes. On exit the shell closes stdin,
+  then kills the engine if it's still there, so no process is left behind.
+
+The UI asks the shell once (`engine_info`, in `src/engine/connection.ts`) and keeps the token in memory only. Until
+the engine exists, development runs `scripts/engine-stand-in.ts`, which keeps the same contract and is tested against
+it. A release build runs the engine's own executable from beside the app's, so the installer waits for the engine.
 
 ## 4. Rules every module follows
 
@@ -407,7 +422,7 @@ review an update before taking it.
 | Step                              | Done when                                                                                          |
 | --------------------------------- | -------------------------------------------------------------------------------------------------- |
 | 1. Every screen on demo data ✓    | Every engine call in section 6 has a screen, with tests                                            |
-| 2. Tauri shell                    | The app runs as a Windows app; the shell passes the engine's port and token                        |
+| 2. Tauri shell ✓ (development)    | The app runs as a Windows app; the shell passes the engine's port and token                        |
 | 3. Engine client and live events  | `src/engine/` connects to the fake engine; the desk reads `session.subscribe`                      |
 | 4. Start screens on the engine    | Sign in, Missions, take a module and receipts use real calls                                       |
 | 5. Desk, editor, agent            | Files, terminal, changes, pre-flight, runs and decisions use real calls; `?demo=` becomes fixtures |
