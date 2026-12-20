@@ -141,16 +141,16 @@ export const OWN_INKS: Record<'avel-dark' | 'avel-light', ThemeInks> = {
  */
 export const TEXT_COLOURS = {
   signals: {
-    light: ['#8A5600', '#286B25', '#B0233A'],
-    dark: ['#FFB547', '#62CB55', '#FF6B70'],
-    'signal-dark': ['#A9BCFF', '#62CB55', '#FF6B70'],
-    'signal-light': ['#2A44C4', '#286B25', '#B0233A'],
+    light: ['#5C40A8', '#286B25', '#B0233A'],
+    dark: ['#BBAEFC', '#62CB55', '#FF6B70'],
+    'signal-dark': ['#BBAEFC', '#62CB55', '#FF6B70'],
+    'signal-light': ['#5C40A8', '#286B25', '#B0233A'],
   },
   syntax: {
-    light: ['#2B53A8', '#6A47A3', '#15181C', '#4F5763', '#9A4317', '#0E6E4C', '#9C3363'],
+    light: ['#2B53A8', '#16697F', '#15181C', '#4F5763', '#9A4317', '#0E6E4C', '#9C3363'],
     dark: ['#6FAEE8', '#CE9178', '#EA8F8F'],
-    'signal-dark': ['#7FD4FF', '#C9B8FF', '#DCE6FF', '#8EA4E8', '#FFC97A', '#9BEDB6', '#FF9FCB'],
-    'signal-light': ['#1E3BB8', '#6A3FC8', '#1A2550', '#43558F', '#8A4204', '#0A6B40', '#A3245F'],
+    'signal-dark': ['#7FD4FF', '#5FD7C8', '#DCE6FF', '#8EA4E8', '#FFC97A', '#9BEDB6', '#FF9FCB'],
+    'signal-light': ['#1E3BB8', '#0A6573', '#1A2550', '#43558F', '#8A4204', '#0A6B40', '#A3245F'],
   },
 } as const
 

@@ -35,11 +35,13 @@
   --lamp-live: #2b3036;
 
   /* signals: ok and destructive never change. A theme may recolour needs and the LCD into its own palette (Signal does), never their meaning */
-  /* needs is instrument amber: the attention lamp on a panel. Ring and lamp #C27A00 (3.3:1, a non-text part), text
-     #8A5600 (5.9:1 on the page, 5.5:1 on its wash). */
-  --needs: #c27a00;
-  --needs-foreground: #8a5600;
-  --needs-wash: #fbf1de;
+  /* needs is a tuned violet (Dec 20): the one hue no theme tint, status colour or agent mark uses (it sits 100°+ from
+     pass green, fail red and Claude Code's orange). Tuned in OKLCH at hue 291, a little toward the neutrals' cool
+     undertone and calmer than a stock violet, so it belongs to the greys. Ring and lamp oklch(0.55 0.17 291) #7559CB
+     (5.0:1), text oklch(0.46 0.16 291) #5C40A8 (7.4:1 on the page, 6.9:1 on its wash). */
+  --needs: #7559cb;
+  --needs-foreground: #5c40a8;
+  --needs-wash: #f3f2fe;
   --ok: #3e9a3a;
   --ok-foreground: #286b25;
   --destructive: #c7283b;
@@ -64,7 +66,7 @@
   --depth-raised: 0 0 0 1px #e1e4e9, 0 1px 2px rgb(24 34 48 / 0.04), 0 6px 16px -8px rgb(24 34 48 / 0.12);
   --depth-lcd: inset 0 0 0 1px #dde1e6, inset 0 1px 3px rgb(24 34 48 / 0.1);
   --depth-popover: 0 12px 32px -8px rgb(24 34 48 / 0.18), 0 0 0 1px #dfe3e8;
-  --glow-needs: 0 0 0 3px rgb(194 122 0 / 0.14);
+  --glow-needs: 0 0 0 3px rgb(117 89 203 / 0.14);
 
   /* derived: shadcn's names */
   --card-foreground: var(--foreground);
@@ -98,9 +100,11 @@
   --lamp-off: #30353c;
   --lamp-live: #c3c8cc;
 
-  --needs: #ffb547;
-  --needs-foreground: #ffb547;
-  --needs-wash: #2a1f0e;
+  /* the same violet for dark: ring, lamp and text oklch(0.74 0.135 291) #AC9AF9 (7.8:1), text that must read first
+     oklch(0.79 0.11 291) #BBAEFC (9.5:1, 8.2:1 on its wash); 7.3:1 or more on every dark theme's page */
+  --needs: #ac9af9;
+  --needs-foreground: #bbaefc;
+  --needs-wash: #221d35;
   --ok: #62cb55;
   --ok-foreground: #62cb55;
   --destructive: #ff5a5f;
@@ -114,14 +118,15 @@
   --depth-raised: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px #22272e, 0 8px 20px -10px rgb(0 0 0 / 0.7);
   --depth-lcd: inset 0 0 0 1px #22272e, inset 0 1px 4px rgb(0 0 0 / 0.65);
   --depth-popover: 8px 16px 40px rgb(0 0 0 / 0.7), 0 0 0 1px #2f363e;
-  --glow-needs: 0 0 0 3px rgb(255 181 71 / 0.14);
+  --glow-needs: 0 0 0 3px rgb(172 154 249 / 0.14);
 }
 
 /* Code colours for the light themes: calm inks for white and paper, every one at least 4.5:1 on the current line too.
    Dark themes use Monaco's own unless they set theirs (Signal does, further down). */
 html:not(.dark) {
   --syn-keyword: #2b53a8;
-  --syn-type: #6a47a3;
+  /* types are teal, as editors colour them: violet means "needs you" and nothing else */
+  --syn-type: #16697f;
   --syn-ident: #15181c;
   --syn-punct: #4f5763;
   --syn-string: #9a4317;
@@ -525,15 +530,15 @@ html[data-theme='signal-dark'] {
   --lcd: #050a1c;
   --lcd-foreground: #b9c8ff;
   --term: #060a1a;
-  /* "needs you" in the theme's own blue: lighter than the primary key, so the two never read as one */
-  --needs: #8aa2ff;
-  --needs-foreground: #a9bcff;
-  --needs-wash: #15267a;
-  --glow-needs: 0 0 6px #8aa2ff;
-  /* code: ice-blue keywords, lavender types and constants, amber strings, mint numbers, names a cool white and
+  /* "needs you" is AVEL's violet here too, so it never reads as the blue primary key; its wash is the violet on navy */
+  --needs: #ac9af9;
+  --needs-foreground: #bbaefc;
+  --needs-wash: #332762;
+  --glow-needs: 0 0 6px #ac9af9;
+  /* code: ice-blue keywords, teal types and constants, amber strings, mint numbers, names a cool white and
      punctuation stepped back, so code isn't all one white. Every colour reads at 5:1 or more, glass included. */
   --syn-keyword: #7fd4ff;
-  --syn-type: #c9b8ff;
+  --syn-type: #5fd7c8;
   --syn-ident: #dce6ff;
   --syn-punct: #8ea4e8;
   --syn-string: #ffc97a;
@@ -560,13 +565,13 @@ html[data-theme='signal-light'] {
   --lcd: #dce4f8;
   --lcd-foreground: #13204a;
   --term: #070b1c;
-  /* "needs you" in the theme's own blue: a ring and text, never a filled key like the primary */
-  --needs: #3550d8;
-  --needs-foreground: #2a44c4;
-  --needs-wash: #dde4fa;
-  --glow-needs: 0 0 4px rgb(53 80 216 / 0.6);
+  /* "needs you" is AVEL's violet here too: a ring and text, never a filled key like the blue primary */
+  --needs: #7559cb;
+  --needs-foreground: #5c40a8;
+  --needs-wash: #e7e4fe;
+  --glow-needs: 0 0 4px rgb(117 89 203 / 0.6);
   --syn-keyword: #1e3bb8;
-  --syn-type: #6a3fc8;
+  --syn-type: #0a6573;
   --syn-ident: #1a2550;
   --syn-punct: #43558f;
   --syn-string: #8a4204;
