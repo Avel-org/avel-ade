@@ -239,7 +239,7 @@ Starts and supervises coding agents, turns what they do into events, and brings 
   `agent.state`, `agent.plan`, `agent.message`, `agent.tool`, `agent.usage`.
 - **API:** `agents.detect` (first run: which known tools are installed and their versions, by asking each program
   for its version only; never reading its sign-ins), `agents.list`, `agents.add`, `agents.test` (starts it once and asks what it can do), `agents.setRoles` (who
-  drives, who advises), `agents.tune` (a model or effort the agent's own tool offers, or its character, through its ACP session config
+  drives, who advises), `agents.tune` (a model or effort the agent's own tool offers, through its ACP session config
   options; from the next checkpoint), `run.start`, `run.pause`, `run.resume`, `run.note` (steer), `run.takeOver`.
 - **Calls:** agent processes, through one adapter per harness: `acp` (ACP's client side) and `stream-json`.
 - **What an agent gets** (`factory-alignment.md`, R2): an environment with no AVEL or factory token and no Factory MCP;

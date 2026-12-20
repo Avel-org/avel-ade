@@ -4,7 +4,7 @@
 
 // `blob` is also a table's name, so Drizzle's blob column builder is imported as blobColumn.
 import { blob as blobColumn, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
-import { agentAdapters, agentEfforts, agentRoles, boundaryAnswers, boundaryOps, checkKinds, checkResultStates, checkRunStates, checkTriggers, choiceKeys, commandKinds, commandStates, decisionKinds, decisionOrigins, decisionStates, eventActors, eventTypes, findingSeverities, findingStates, handBackStates, harnesses, leaseStates, modes, planStepStates, proofFileNames, receiptCheckResults, receiptTrust, receiptVerdicts, roomEgress, roomKinds, roomStates, runEndReasons, runRoles, runStates, sessionStates, suggestionStates, territoryKinds, testResults } from './values.ts'
+import { agentAdapters, agentEfforts, agentRoles, boundaryAnswers, boundaryOps, checkKinds, checkResultStates, checkRunStates, checkTriggers, choiceKeys, commandKinds, commandStates, decisionKinds, decisionOrigins, decisionStates, eventActors, eventTypes, findingSeverities, findingStates, handBackStates, harnesses, leaseModes, leaseStates, planStepStates, proofFileNames, receiptCheckResults, receiptModes, receiptTrust, receiptVerdicts, roomEgress, roomKinds, roomStates, runEndReasons, runRoles, runStates, sessionStates, suggestionStates, territoryKinds, testResults } from './values.ts'
 
 export const org = sqliteTable('org', {
   id: text('id').notNull().primaryKey(),
@@ -59,19 +59,6 @@ export const acceptanceTest = sqliteTable('acceptance_test', {
   path: text('path').notNull(),
 }, (t) => [primaryKey({ columns: [t.moduleId, t.id] })])
 
-export const lease = sqliteTable('lease', {
-  id: text('id').notNull().primaryKey(),
-  moduleId: text('module_id').notNull().references(() => workOrder.moduleId),
-  holderId: text('holder_id').notNull().references(() => user.id),
-  mode: text('mode', { enum: modes }).notNull(),
-  state: text('state', { enum: leaseStates }).notNull(),
-  fencingToken: integer('fencing_token').notNull(),
-  takenAt: integer('taken_at').notNull(),
-  lastBeatAt: integer('last_beat_at').notNull(),
-  expiresAt: integer('expires_at').notNull(),
-  rowVersion: integer('row_version').notNull(),
-})
-
 export const receiptKey = sqliteTable('receipt_key', {
   keyId: text('key_id').notNull().primaryKey(),
   alg: text('alg').notNull(),
@@ -91,7 +78,7 @@ export const receipt = sqliteTable('receipt', {
   commitSha: text('commit_sha').notNull(),
   verdict: text('verdict', { enum: receiptVerdicts }).notNull(),
   trust: text('trust', { enum: receiptTrust }).notNull(),
-  mode: text('mode', { enum: modes }).notNull(),
+  mode: text('mode', { enum: receiptModes }).notNull(),
   eventLogHead: text('event_log_head').notNull(),
   eventCount: integer('event_count').notNull(),
   lockedPassed: integer('locked_passed').notNull(),
@@ -153,7 +140,6 @@ export const agentProfile = sqliteTable('agent_profile', {
   product: text('product').notNull(),
   model: text('model').notNull(),
   effort: text('effort', { enum: agentEfforts }).notNull().default("normal"),
-  character: text('character'),
   command: text('command').notNull(),
   args: text('args').notNull(),
   defaultRole: text('default_role', { enum: agentRoles }).notNull(),
@@ -378,4 +364,17 @@ export const receiptCheck = sqliteTable('receipt_check', {
   result: text('result', { enum: receiptCheckResults }).notNull(),
   reason: text('reason'),
   at: integer('at').notNull(),
+})
+
+export const lease = sqliteTable('lease', {
+  id: text('id').notNull().primaryKey(),
+  moduleId: text('module_id').notNull().references(() => workOrder.moduleId),
+  holderId: text('holder_id').notNull().references(() => user.id),
+  mode: text('mode', { enum: leaseModes }).notNull(),
+  state: text('state', { enum: leaseStates }).notNull(),
+  fencingToken: integer('fencing_token').notNull(),
+  takenAt: integer('taken_at').notNull(),
+  lastBeatAt: integer('last_beat_at').notNull(),
+  expiresAt: integer('expires_at').notNull(),
+  rowVersion: integer('row_version').notNull(),
 })
