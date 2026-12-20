@@ -495,50 +495,57 @@ Every change on the device is one event, appended in the same transaction as the
 from 0 with no gaps, each carries the previous event's hash, and the last hash vouches for the whole log. The rows above
 are the current state; the log is the history and the source for the hand-back bundle and its approvals.
 
-| Event                         | Payload                                                            | Written by | Changes                                          |
-| ----------------------------- | ------------------------------------------------------------------ | ---------- | ------------------------------------------------ |
-| `session.started`             | leaseId, roomId, baseCommit                                        | sessions   | SESSION                                          |
-| `session.resumed`             | after (an interruption kind)                                       | sessions   | SESSION                                          |
-| `session.ended`               | state                                                              | sessions   | SESSION                                          |
-| `lease.taken`                 | leaseId, mode, fencingToken                                        | factory    | LEASE (copy)                                     |
-| `lease.mode_changed`          | leaseId, mode                                                      | factory    | LEASE (copy)                                     |
-| `lease.lost`                  | leaseId, reason (`expired`, `taken_by_other`)                      | factory    | LEASE, SESSION → `lease_lost`                    |
-| `lease.handed_back`           | leaseId                                                            | factory    | LEASE, SESSION                                   |
-| `run.started`                 | runId, profileId, role                                             | agents     | AGENT_RUN                                        |
-| `run.paused`, `run.resumed`   | runId, by                                                          | agents     | AGENT_RUN                                        |
-| `run.interrupted`             | runId, cause (`agent_killed`, `network_dropped`, `room_restarted`) | agents     | AGENT_RUN, COMMAND → `lost`                      |
-| `run.recovered`               | runId, after, tookMs, resentCommands                               | agents     | AGENT_RUN, COMMAND                               |
-| `run.stopped`                 | runId, endReason                                                   | agents     | AGENT_RUN                                        |
-| `agent.state`                 | runId, state, text, count, command, decisionId                     | agents     | AGENT_RUN                                        |
-| `agent.plan`                  | runId, steps                                                       | agents     | PLAN_STEP                                        |
-| `agent.message`               | runId, from (`person`, `agent`), by, text                          | agents     | (log only)                                       |
-| `agent.tool`                  | runId, tool (`read`, `run`, `edit`), target, detail, exitCode      | agents     | (log only)                                       |
-| `agent.usage`                 | runId, inputTokens, outputTokens, costMicros (null when unknown)   | agents     | (log only; spend is read from here)              |
-| `person.edit`                 | path, added, removed, by                                           | workspace  | (log only)                                       |
-| `person.command`              | command, exitCode, by                                              | workspace  | (log only)                                       |
-| `suggestion.proposed`         | runId, suggestionId, path                                          | approvals  | SUGGESTION                                       |
-| `suggestion.resolved`         | suggestionId, state, **by**                                        | approvals  | SUGGESTION                                       |
-| `decision.raised`             | decisionId, origin                                                 | approvals  | DECISION, CHOICE                                 |
-| `decision.answered`           | decisionId, choice, by, confirmedAt (one-way only)                 | approvals  | DECISION                                         |
-| `decision.expired`            | decisionId                                                         | approvals  | DECISION                                         |
-| `boundary.refused`            | attemptId, runId, path, op, reason                                 | fence      | BOUNDARY_ATTEMPT                                 |
-| `boundary.kept`               | attemptId, by                                                      | fence      | BOUNDARY_ATTEMPT                                 |
-| `boundary.opened`             | attemptId, path, op `read`, by                                     | fence      | BOUNDARY_ATTEMPT                                 |
-| `preflight.local_finished`    | checkRunId, treeHash, passed                                       | checks     | CHECK_RUN, CHECK_RESULT, TEST_RESULT             |
-| `preflight.advisory_answered` | passed, remaining, setVersion                                      | factory    | HIDDEN_PREFLIGHT, WORK_ORDER (remaining)         |
-| `review.requested`            | reviewId, runId, by                                                | review     | REVIEW                                           |
-| `review.finished`             | reviewId, agrees, findings                                         | review     | REVIEW, REVIEW_FINDING                           |
-| `code.committed`              | commit, parent, diffSha256                                         | workspace  | (log only; the bundle's commit must appear here) |
-| `code.synced`                 | commit, branch                                                     | factory    | (log only; the commit is on the module branch)   |
-| `handback.sent`               | handBackId, commit, eventLogHead                                   | handback   | HAND_BACK                                        |
-| `handback.accepted`           | handBackId, acceptedAt                                             | handback   | HAND_BACK                                        |
-| `receipt.issued`              | receiptId, verdict                                                 | receipts   | RECEIPT (copy), HAND_BACK                        |
-| `receipt.checked`             | receiptId, result                                                  | receipts   | RECEIPT_CHECK                                    |
+| Event                         | Payload                                                                      | Written by | Changes                                          |
+| ----------------------------- | ---------------------------------------------------------------------------- | ---------- | ------------------------------------------------ |
+| `session.started`             | leaseId, roomId, baseCommit                                                  | sessions   | SESSION                                          |
+| `session.resumed`             | after (an interruption kind)                                                 | sessions   | SESSION                                          |
+| `session.ended`               | state                                                                        | sessions   | SESSION                                          |
+| `lease.taken`                 | leaseId, mode, fencingToken                                                  | factory    | LEASE (copy)                                     |
+| `lease.mode_changed`          | leaseId, mode                                                                | factory    | LEASE (copy)                                     |
+| `lease.lost`                  | leaseId, reason (`expired`, `taken_by_other`)                                | factory    | LEASE, SESSION → `lease_lost`                    |
+| `lease.handed_back`           | leaseId                                                                      | factory    | LEASE, SESSION                                   |
+| `run.started`                 | runId, profileId, role                                                       | agents     | AGENT_RUN                                        |
+| `run.paused`, `run.resumed`   | runId, by                                                                    | agents     | AGENT_RUN                                        |
+| `run.interrupted`             | runId, cause (see below)                                                     | agents     | AGENT_RUN, COMMAND → `lost`                      |
+| `run.recovered`               | runId, after, how (`resume`, `load`, `recap`), tookMs, tries, resentCommands | agents     | AGENT_RUN, COMMAND                               |
+| `run.stopped`                 | runId, endReason                                                             | agents     | AGENT_RUN                                        |
+| `agent.state`                 | runId, state, text, count, command, decisionId                               | agents     | AGENT_RUN                                        |
+| `agent.plan`                  | runId, steps                                                                 | agents     | PLAN_STEP                                        |
+| `agent.message`               | runId, from (`person`, `agent`), by, text                                    | agents     | (log only)                                       |
+| `agent.tool`                  | runId, tool (`read`, `run`, `edit`), target, detail, exitCode                | agents     | (log only)                                       |
+| `agent.usage`                 | runId, inputTokens, outputTokens, costMicros (null when unknown)             | agents     | (log only; spend is read from here)              |
+| `person.edit`                 | path, added, removed, by                                                     | workspace  | (log only)                                       |
+| `person.command`              | command, exitCode, by                                                        | workspace  | (log only)                                       |
+| `suggestion.proposed`         | runId, suggestionId, path                                                    | approvals  | SUGGESTION                                       |
+| `suggestion.resolved`         | suggestionId, state, **by**                                                  | approvals  | SUGGESTION                                       |
+| `decision.raised`             | decisionId, origin                                                           | approvals  | DECISION, CHOICE                                 |
+| `decision.answered`           | decisionId, choice, by, confirmedAt (one-way only)                           | approvals  | DECISION                                         |
+| `decision.expired`            | decisionId                                                                   | approvals  | DECISION                                         |
+| `boundary.refused`            | attemptId, runId, path, op, reason                                           | fence      | BOUNDARY_ATTEMPT                                 |
+| `boundary.kept`               | attemptId, by                                                                | fence      | BOUNDARY_ATTEMPT                                 |
+| `boundary.opened`             | attemptId, path, op `read`, by                                               | fence      | BOUNDARY_ATTEMPT                                 |
+| `preflight.local_finished`    | checkRunId, treeHash, passed                                                 | checks     | CHECK_RUN, CHECK_RESULT, TEST_RESULT             |
+| `preflight.advisory_answered` | passed, remaining, setVersion                                                | factory    | HIDDEN_PREFLIGHT, WORK_ORDER (remaining)         |
+| `review.requested`            | reviewId, runId, by                                                          | review     | REVIEW                                           |
+| `review.finished`             | reviewId, agrees, findings                                                   | review     | REVIEW, REVIEW_FINDING                           |
+| `code.committed`              | commit, parent, diffSha256                                                   | workspace  | (log only; the bundle's commit must appear here) |
+| `code.synced`                 | commit, branch                                                               | factory    | (log only; the commit is on the module branch)   |
+| `handback.sent`               | handBackId, commit, eventLogHead                                             | handback   | HAND_BACK                                        |
+| `handback.accepted`           | handBackId, acceptedAt                                                       | handback   | HAND_BACK                                        |
+| `receipt.issued`              | receiptId, verdict                                                           | receipts   | RECEIPT (copy), HAND_BACK                        |
+| `receipt.checked`             | receiptId, result                                                            | receipts   | RECEIPT_CHECK                                    |
 
 The COMMAND ledger tracks delivery (pending, sent, done), so its in-between steps aren't events; where a command
 starts and ends is (`issuedSeq`, `resultSeq`). Records that don't belong to one session (the factory's copies, DEVICE,
 AGENT_PROFILE, ROOM, SETTING) change outside the log: on fetch, in Settings, or when a room starts or stops. A room that drops mid-session still shows in
 the log, as `run.interrupted` with cause `room_restarted`.
+
+**Why a run was interrupted** (`run.interrupted` cause): `agent_killed` (the agent's process died), `agent_stalled`
+(alive but silent too long while working, so the engine ended it), `session_failed` (the process lives but its session
+is gone), `engine_restarted` (the engine itself stopped mid-run), `network_dropped` (the link to a remote agent closed) and
+`room_restarted`. All but the last were tested in the spike. When a new session needs a recap, the engine logs it as `agent.message` with
+`from: 'engine'`, `kind: 'recap'`, a digest of what it sent (not the text), its size, how many messages it kept and
+left out, and how many times it was halved to fit.
 
 **Approvals are read from the log, not stored twice.** The bundle's four approval kinds come from
 `suggestion.resolved` (accepted), `decision.answered`, `boundary.opened` and `review.requested`.

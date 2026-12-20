@@ -17,9 +17,12 @@ export function insert(raw: DatabaseSync, table: string, row: Record<string, SQL
     .run(...Object.values(row))
 }
 
-/** A fresh in-memory database with one org, person, mission, module, active lease, local room and open session. */
-export function seeded() {
-  const db = openDatabase(':memory:')
+/**
+ * A fresh database (in memory unless a file path is given) with one org, person, mission, module, active lease, local
+ * room and open session.
+ */
+export function seeded(path = ':memory:') {
+  const db = openDatabase(path)
   const clock = testClock(T0)
   const newId = idMaker(clock)
   const raw = db.raw
