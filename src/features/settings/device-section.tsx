@@ -1,9 +1,10 @@
 import { useNavigate } from '@tanstack/react-router'
-import { Laptop, LogOut, Smartphone } from 'lucide-react'
-import { useState } from 'react'
+import { Cpu, Laptop, LogOut, Smartphone } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { DEVICES } from '@/demo/start'
+import { checkEngine, type EngineStatus } from '@/engine/connection'
 import { useDesk } from '@/features/desk/desk-context'
 import { setSignedIn } from '@/features/start/device'
 
@@ -38,6 +39,8 @@ export function DeviceSection() {
           </Button>
         </Row>
       </Group>
+
+      <EngineRow />
 
       <Group
         title="Your devices"
@@ -82,5 +85,37 @@ export function DeviceSection() {
         })}
       </Group>
     </div>
+  )
+}
+
+/** The engine on this device: started by the desktop app, reached with the port and token it was given. */
+function EngineRow() {
+  const [status, setStatus] = useState<EngineStatus>({ state: 'connecting' })
+  useEffect(() => {
+    let live = true
+    void checkEngine().then((s) => live && setStatus(s))
+    return () => {
+      live = false
+    }
+  }, [])
+  const hint = {
+    browser: 'Not running here: in a browser the desk runs on demo data. The desktop app starts the engine.',
+    connecting: 'Checking…',
+    connected:
+      status.state === 'connected'
+        ? `Running on this device at 127.0.0.1:${status.port} (${status.engine}). ${
+            status.factoryToken ? 'Signed in to the factory.' : 'Not signed in to the factory yet.'
+          }`
+        : '',
+    failed: status.state === 'failed' ? `Not reachable: ${status.reason}` : '',
+  }[status.state]
+  return (
+    <Group title="Engine">
+      <Row
+        lead={<Cpu aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
+        label={status.state === 'connected' ? 'Connected' : status.state === 'failed' ? 'Not connected' : 'Engine'}
+        hint={<output aria-live="polite">{hint}</output>}
+      />
+    </Group>
   )
 }

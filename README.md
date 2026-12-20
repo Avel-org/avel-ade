@@ -5,7 +5,8 @@ the factory, which verifies it and signs a receipt. The ADE never marks work ver
 never sees hidden tests. It ships as a desktop app (Tauri, Windows); this repo is its front end.
 
 **Status:** the whole desk works in the browser on demo data: every visible control does something. What waits for
-the desktop app (Tauri) says so when you click it. Demo data only: every project, person and number in `src/demo` is
+the desktop app (Tauri) says so when you click it. The desktop shell (`src-tauri/`) runs on Windows in development,
+with a stand-in for the engine; the installer waits for the engine. Demo data only: every project, person and number in `src/demo` is
 invented.
 
 ## Requirements
@@ -21,7 +22,7 @@ npm run dev       # http://localhost:1420
 npm run check     # typecheck, lint, test, build: must pass before any change is handed back
 npm run check:quick  # typecheck, lint, and the tests for what changed: a fast loop while working
 npm run format    # Prettier, with Tailwind classes sorted
-npm run glass     # rebuild the glass table after changing a theme or a wallpaper
+npm run glass     # rebuild the backdrop table after changing a theme, an image or a text colour
 npm run db:dev    # create or upgrade the engine's dev database (engine/.data/dev.sqlite); -- --fresh starts empty
 npm run db:schema # regenerate engine/src/db/schema.ts after adding a migration
 ```
@@ -36,11 +37,34 @@ npm run db:schema # regenerate engine/src/db/schema.ts after adding a migration
 | `/receipt/m-booking/M2`                  | A past module's receipt, checked on this device                             |
 | Ctrl+K                                   | Every command, every theme, Show a state                                    |
 
+### The desktop app (Windows)
+
+The shell is Tauri 2: Rust with the MSVC toolchain, on WebView2. It builds on Windows, from a checkout on a Windows
+drive (cargo doesn't build well over a `\\wsl$` path). Once per machine:
+
+```powershell
+winget install --id Rustlang.Rustup -e
+winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+```
+
+Then, in the Windows checkout:
+
+```powershell
+npm ci
+npm run tauri dev   # starts Vite on 1420, builds the shell, opens the window
+```
+
+The shell starts the engine, gives it its tokens on stdin, and hands the engine's port and a token made for this launch
+to the UI (Settings › This device shows the connection). Until the engine exists, development runs
+`scripts/engine-stand-in.ts` with the machine's Node. A release build (`npm run tauri build`) looks for the engine's
+own executable beside the app's, so it waits for the engine.
+
 ## Stack
 
 | Part         | Choice                                                                                                     |
 | ------------ | ---------------------------------------------------------------------------------------------------------- |
 | Build        | Vite 8, TypeScript 7                                                                                       |
+| Desktop      | Tauri 2 (`src-tauri/`, Rust, thin): the window, the keychain (`keyring`), starting the engine; WebView2    |
 | UI           | React 19, shadcn (new-york) on Radix, lucide icons                                                         |
 | Styling      | Tailwind 4, AVEL tokens under shadcn's names in `src/styles/app.css`                                       |
 | Routing      | TanStack Router, file routes in `src/routes` (`/missions/$mission/$module?mode=pair`)                      |
@@ -67,7 +91,7 @@ src/
     handback/           pre-flight, hand back, the receipt check (proof.ts), and a stand-in factory for the demo
     settings/           the settings sheet: appearance (test panel, Motion), coding agents, this device
     lease/              asking the holder of a taken module for it
-    glass/              glass: constants, the precomputed table, the hook, the menu
+    glass/              the backdrop: the solver (contrast.ts), constants, the precomputed table, the hook, the controls
     themes/             themes and the theme hook
   components/           shared building blocks with no app state
     ui/                 shadcn components, restyled with AVEL tokens (add more with npx shadcn add)
@@ -75,12 +99,15 @@ src/
     panel.tsx           the panel frame; instruments.tsx: lamps and LCD readouts; beam.tsx: Signal's state beam;
                         presence.tsx: the live A, the LED ring and the pill
   lib/                  cn() and the Motion setting (motion.ts)
+  engine/               how the UI reaches the engine: the port and token from the shell (connection.ts)
   contract/             what the ADE shares with the factory, written once: factory.ts (shapes, operations, the
                         contract version) and alignment.ts (which feature depends on which factory module)
   demo/                 invented demo data: M4 Refunds, the missions list, and the desk states to show
   test/                 test setup, the Monaco stand-in, renderApp()
   styles/app.css        Tailwind entry and every token
-scripts/glass/          works out the glass table (npm run glass)
+scripts/glass/          works out the backdrop table (npm run glass)
+scripts/engine-stand-in.ts  plays the engine for the shell until the engine exists (tokens on stdin, port on stdout)
+src-tauri/              the desktop shell (Rust): src/lib.rs starts and stops the engine; tauri.conf.json, icons
 engine/                 the engine (npm workspace @avel/engine). Built so far: src/db (migrations, the only write path
                         db.transact(), value lists, generated Drizzle schema) and src/kernel (ids, clock, Result, logger)
 docs/                   the dev guide, frontend, backend, factory alignment and database specs, the data model
@@ -104,17 +131,17 @@ model) is listed in [`docs/README.md`](docs/README.md). All are Proposed.
   one comes from an event instead.
 - **Desk state lives in one context**, `features/desk/desk-context.tsx`: open files, the output tab, focus,
   notices, pre-flight and the advisory holdout question, which sheet is open, the palette, agents and their roles, the commit. Every part calls `useDesk()`, so a button, a palette command
-  and a keyboard shortcut all do the same thing. Layout (`use-layout`), theme (`use-theme`) and glass (`use-glass`)
-  are remembered per device in localStorage.
+  and a keyboard shortcut all do the same thing. Layout (`use-layout`), theme (`use-theme`) and background
+  (`use-glass`) are remembered per device in localStorage.
 - **Demo data is the only data source.** Everything reads `demo/m4.ts`, `demo/files.ts` and `demo/start.ts`. To connect the real
   thing, replace those reads; the components don't fetch anything themselves.
 - **Plain logic sits in its feature, with its own tests**: `handback/preflight.ts` (what pre-flight reports),
   `handback/proof.ts` (checks a receipt's Ed25519 signature and SHA-256 digest with WebCrypto; it never signs),
   `themes/themes.ts`, `glass/glass.ts`.
-- **Glass is worked out ahead of time.** `npm run glass` (`scripts/glass/`) renders each wallpaper and finds how
-  solid the panels must be for text to read, for every theme and dim step, into `src/features/glass/glass-table.json`. The
-  app only looks the answer up (`glass/use-glass.ts`). A test fails if a theme, wallpaper or constant changes without
-  rebuilding the table.
+- **The backdrop is worked out ahead of time.** `npm run glass` (`scripts/glass/`) renders each built-in image and
+  finds, for every theme, the weakest overlay that keeps body text at 7:1 and every other text colour at 4.5:1, into
+  `src/features/glass/glass-table.json`. The app looks the answer up; your own image is measured on the device by the
+  same solver (`glass/contrast.ts`). A test fails if a theme, image or colour changes without rebuilding the table.
 - **Tests** render the real app with `renderApp()` (`src/test/render.tsx`) and click through it as a user would.
   Monaco is swapped for a textarea in tests. `src/accent.test.ts` keeps the accent colour to the files allowed to use it. `src/primitives.test.ts` keeps
   features on the primitives in `components/ui` and the type scale.
@@ -126,15 +153,16 @@ model) is listed in [`docs/README.md`](docs/README.md). All are Proposed.
 
 - **Who drives:** Solo, Pair or Agent drives, in the top bar. It's in the URL, so a link opens the desk the way it was
   left.
-- **Room for the code:** the workspace (Ctrl+B) and the output panel (Ctrl+J) start closed. What you open stays open
-  on this device.
-- **Glass:** in Settings › Appearance. Frames are transparent over the wallpaper and the editor is frosted just enough.
-  Readability is checked, not assumed: opacity rises only as far as body text 7:1 and secondary text 5:1 need, over
-  the brightest and darkest spots of the wallpaper (`npm run glass`). Blur and dim are adjustable, the panel you type
-  in frosts up, and the eye button peeks at the whole wallpaper. Wallpapers come from the original art in `art/`
-  (`node scripts/wallpapers.mjs`). It turns solid when the system asks for less transparency.
+- **Room for the code:** the desk is a stage. The workspace (Ctrl+B) and the output panel (Ctrl+J) start closed, the
+  agent (Ctrl+Alt+B) open; drag a dock's edge (or Tab to it and use the arrows) to resize it, and Ctrl+\\ shows only the
+  code. What you open, and how big, stays on this device.
+- **Background:** Solid or Image, in Settings › Appearance. One image lies under the whole window, under one overlay
+  of the theme's background that's only as strong as body text 7:1 and every other text colour 4.5:1 need
+  (`npm run glass`). Pick a built-in image or your own, set its strength (it stops where the text needs it to), or let
+  Fit the theme choose a theme for it. The eye button peeks at the whole image. Images come from the original art in
+  `art/` (`node scripts/wallpapers.mjs`). It stays solid when the system asks for less transparency.
 - **Themes:** 14, in the status bar, including Signal dark and Signal light: a late-2000s console dashboard in deep
-  blue, with its own wallpaper (Signal Lines, glass on when you pick it) and a band of light that drifts across it, tinted to your clock (dawn, day, dusk, night), glassy keys, glowing instruments and a band of light on the row you're on. A theme never changes the signal colours, and the accent means "needs you" and
+  blue, with its own image (Signal Lines, turned on when you pick it), glassy keys, glowing instruments and a band of light on the row you're on. A theme never changes the signal colours, and the accent means "needs you" and
   nothing else.
 
 ## Roadmap
@@ -152,7 +180,8 @@ model) is listed in [`docs/README.md`](docs/README.md). All are Proposed.
 8. Aligned with the factory (`docs/factory-alignment.md`, R1–R4): advisory holdouts with a budget for the module's
    life, the engine as the only factory client, protected paths from the work order, each commit synced to the module
    branch; pre-flight marked "not verified" and the factory's words on screen ✓
-9. Tauri wraps it for Windows (`src-tauri`)
+9. Tauri wraps it for Windows (`src-tauri`): runs in development, reaching a stand-in engine; the installer waits
+   for the engine
 
 ## Working here
 
