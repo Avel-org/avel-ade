@@ -7,7 +7,7 @@ import { renderApp } from '@/test/render'
 
 beforeEach(() => localStorage.clear())
 
-it('signs in, takes an open module, and opens the desk', async () => {
+it('signs in, takes an open module, and is never dropped into another module’s desk', async () => {
   await renderApp('/')
   fireEvent.click(await screen.findByRole('button', { name: 'Approve (demo)' }))
 
@@ -19,7 +19,10 @@ it('signs in, takes an open module, and opens the desk', async () => {
   expect(await screen.findByRole('heading', { name: 'Take M5 Refund emails' })).toBeTruthy()
   fireEvent.click(screen.getByRole('radio', { name: 'Cloud workspace' }))
   fireEvent.click(screen.getByRole('button', { name: 'Take the module' }))
-  fireEvent.click(await screen.findByRole('link', { name: 'Open the desk' }, { timeout: 4000 }))
+  // M5 has no desk in the demo: it says so and offers both ways out, instead of opening M4's desk as if it were M5's
+  expect(await screen.findByRole('link', { name: 'Back to missions' }, { timeout: 4000 })).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Open the desk' })).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: 'Open M4 instead' }))
   expect(await screen.findByRole('region', { name: 'Editor' })).toBeTruthy()
 })
 
@@ -53,4 +56,12 @@ it('sets up a coding agent after testing it', async () => {
   await within(form).findByText(/It answered in 1\.2 s/, {}, { timeout: 2000 })
   fireEvent.click(within(form).getByRole('button', { name: 'Add' }))
   expect(await within(sheet).findByText('READY')).toBeTruthy()
+})
+
+it('a link that leads nowhere says so and offers a way out', async () => {
+  localStorage.setItem('avel.ade.device', 'signed-in')
+  await renderApp('/no/such/page')
+  expect(await screen.findByRole('heading', { name: 'This page doesn’t exist' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Go to missions' }).getAttribute('href')).toBe('/')
 })

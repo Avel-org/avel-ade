@@ -3,10 +3,8 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  File,
   Folder,
   FolderOpen,
-  Lock,
   MailCheck,
   PanelLeftClose,
   Settings,
@@ -14,6 +12,7 @@ import {
 } from 'lucide-react'
 
 import { PersonAvatar } from '@/components/brand/avatar'
+import { FileIcon } from '@/components/file-icon'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -29,7 +28,7 @@ import { RowButton } from '@/components/ui/row-button'
 
 function Group({ title, meta, children }: { title: string; meta?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Collapsible defaultOpen className="group/fold pb-2.5">
+    <Collapsible defaultOpen className="group/fold pb-4">
       <CollapsibleTrigger className="flex w-full items-center rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
         <ChevronDown
           aria-hidden="true"
@@ -45,7 +44,7 @@ function Group({ title, meta, children }: { title: string; meta?: React.ReactNod
 function Tree({ nodes, depth = 0, base = '' }: { nodes: TreeNode[]; depth?: number; base?: string }) {
   const { openFile, notify, active } = useDesk()
   return (
-    <ul aria-label={depth ? undefined : 'Files'}>
+    <ul aria-label={depth ? undefined : 'Files'} className={depth ? undefined : 'group/tree'}>
       {nodes.map((n) =>
         n.children ? (
           <Collapsible asChild key={n.name} defaultOpen={depth < 2 || n.open}>
@@ -68,7 +67,13 @@ function Tree({ nodes, depth = 0, base = '' }: { nodes: TreeNode[]; depth?: numb
                 />
                 <span>{n.name}</span>
               </CollapsibleTrigger>
-              <CollapsibleContent>
+              <CollapsibleContent className="relative">
+                {/* an indent guide under the folder's chevron, brighter while the pointer is over the tree */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0.5 w-px bg-line-row transition-colors group-hover/tree:bg-foreground/15"
+                  style={{ left: 8 + depth * 12 + 7 }}
+                />
                 <Tree nodes={n.children} depth={depth + 1} base={base + n.name + '/'} />
               </CollapsibleContent>
             </li>
@@ -77,20 +82,21 @@ function Tree({ nodes, depth = 0, base = '' }: { nodes: TreeNode[]; depth?: numb
           <li key={n.name}>
             <RowButton
               aria-current={active === base + n.name ? 'page' : undefined}
+              // Only the module's files and its tests open in this demo; the rest show quieter, and say why.
+              title={FILES.some((f) => f.path === base + n.name) ? undefined : 'Not in this demo'}
               onClick={() =>
                 FILES.some((f) => f.path === base + n.name)
                   ? openFile(base + n.name)
-                  : notify(`${n.name} is outside this demo: only the refunds module and its tests are here.`)
+                  : notify(`${n.name} isn’t in this demo. Only the refunds module and its tests open here.`)
               }
-              className="h-7 gap-1.5 py-0 pr-2 text-ui"
+              className={cn(
+                'h-7 gap-1.5 py-0 pr-2 text-ui',
+                !FILES.some((f) => f.path === base + n.name) && 'text-muted-foreground',
+              )}
               style={{ paddingLeft: 8 + depth * 12 + 20 }}
             >
               {/* Protected files come from the work order, the same list Gate 3 enforces. */}
-              {matchesGlob(base + n.name, M4.protected) ? (
-                <Lock aria-label="protected" className="size-3.5 text-muted-foreground" />
-              ) : (
-                <File aria-hidden="true" className="size-3.5 text-muted-foreground" />
-              )}
+              <FileIcon name={n.name} locked={matchesGlob(base + n.name, M4.protected)} />
               <span className="flex-1 truncate">{n.name}</span>
               {n.mark ? (
                 <span title="Changed, not committed" className="font-mono text-label text-muted-foreground">
@@ -180,7 +186,7 @@ export function Workspace({ className, onHide }: { className?: string; onHide: (
         </Group>
       </ScrollArea>
 
-      <footer className="flex items-center gap-2.5 p-3">
+      <footer className="flex items-center gap-2.5 px-3 py-2.5">
         <PersonAvatar initials="YO" />
         <span className="flex min-w-0 flex-1 items-baseline gap-1.5 truncate">
           <span className="font-medium">You</span>

@@ -9,6 +9,7 @@ const ALLOW: Record<string, [number, string]> = {
   './features/desk/desk-skeleton.tsx': [2, 'the same edges while the desk loads'],
   './features/editor/editor.tsx': [1, 'the output panel’s top edge'],
   './features/agent/composer.tsx': [1, 'the line above the composer'],
+  './features/desk/presence-dock.tsx': [1, 'between the floating presence’s waiting list and its controls'],
   './features/agent/agent-pane.tsx': [1, 'the bar beside a quoted step list'],
   './features/editor/changes-pane.tsx': [1, 'a diff’s file header'],
   './features/settings/settings.tsx': [1, 'settings.json’s file header'],

@@ -11,7 +11,7 @@ it('offers two modes, both you and one agent: Pair and Agent drives', async () =
   expect(
     within(modes)
       .getAllByRole('radio')
-      .map((r) => r.textContent),
+      .map((r) => r.getAttribute('aria-label')),
   ).toEqual(['Pair', 'Agent drives'])
 })
 
@@ -139,7 +139,9 @@ it('keeps to a bar budget: the title and the open files, and one next step on to
 
   fireEvent.keyDown(window, { key: 'j', ctrlKey: true })
   fireEvent.keyDown(window, { key: '∫', code: 'KeyB', ctrlKey: true, altKey: true })
-  await waitFor(() => expect(bars()).toEqual(['title', 'files', 'status']))
+  await waitFor(() => expect(bars()).toEqual(['title', 'files']))
+  // with the agent hidden, its presence floats over the code instead of a status bar
+  expect(await screen.findByRole('button', { name: /^Agent status/ })).toBeTruthy()
 
   const top = screen.getByRole('banner', { name: 'Top bar' })
   expect(within(top).getByRole('button', { name: 'Run pre-flight' })).toBeTruthy()

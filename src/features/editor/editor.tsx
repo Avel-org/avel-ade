@@ -1,8 +1,9 @@
-import { ExternalLink, File as FileIcon, FileCode2, FlaskConical, Lock, X } from 'lucide-react'
+import { ExternalLink, Lock, X } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 
 import { CodeView } from './code-view'
 import { type Side, SuggestionCloud } from './suggestion'
+import { FileIcon } from '@/components/file-icon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -16,13 +17,6 @@ import { AT, NEW, swap, WINDOW } from './fix'
 import { LogPane, PreflightPane, ProblemsPane, TerminalPane, TestsPane } from './output-panes'
 
 const name = (path: string) => path.slice(path.lastIndexOf('/') + 1)
-
-/** A file's kind in its tab: code, a test, or anything else. Shape, not colour, tells them apart. */
-function FileGlyph({ path }: { path: string }) {
-  const n = name(path)
-  const Icon = /\.(spec|test)\./.test(n) ? FlaskConical : /\.[cm]?[jt]sx?$/.test(n) ? FileCode2 : FileIcon
-  return <Icon aria-hidden="true" className="size-3.5 text-muted-foreground" />
-}
 
 const OUTPUT: { id: OutputTab; label: string }[] = [
   { id: 'terminal', label: 'Terminal' },
@@ -74,7 +68,7 @@ export function Editor({
               const f = FILES.find((x) => x.path === path)
               return (
                 <TabsTrigger key={path} value={path} title={path} className="gap-2 px-4 text-ui">
-                  <FileGlyph path={path} />
+                  <FileIcon name={path} />
                   {name(path)}
                   {path === WINDOW && (fixed || pairing) ? (
                     <span title="Changed, not committed" className="flex items-center">
@@ -167,10 +161,10 @@ export function Editor({
           style={{ height: outputHeight }}
         >
           {outputHandle}
-          <div data-bar="output" className="flex h-11 shrink-0 items-stretch gap-2 px-2">
+          <div data-bar="output" className="flex h-11 shrink-0 items-stretch gap-2 px-3">
             <TabsList aria-label="Output" className="h-full flex-1">
               {OUTPUT.map((o) => (
-                <TabsTrigger key={o.id} value={o.id}>
+                <TabsTrigger key={o.id} value={o.id} className="text-ui">
                   {o.label}
                   {o.id === 'problems' && !fixed ? <Badge>1</Badge> : null}
                   {o.id === 'changes' && fixed && !desk.committed ? <Badge>1</Badge> : null}

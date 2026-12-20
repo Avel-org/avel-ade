@@ -24,7 +24,8 @@ import { NeedsDrawer } from './needs-drawer'
 import { type NeedGo, needsOf } from './needs'
 import { Palette } from './palette'
 import { Settings } from '@/features/settings/settings'
-import { composerParts, DeskChips } from './desk-chips'
+import { AgentChip, ModeSwitch, NoticeToast } from './desk-chips'
+import { PresenceDock } from './presence-dock'
 import { TopBar } from './top-bar'
 import { Workspace } from './workspace'
 
@@ -32,7 +33,8 @@ import { Workspace } from './workspace'
  * The desk, laid out as Warp's window: the workspace on the left (Ctrl+B), the agent's stream in the middle with the
  * one input at its foot (Ctrl+Alt+B), and the code on the right, with the output panel under it (Ctrl+J). Ctrl+\ shows
  * only the code. Each dock is resized from its edge, and the layout is remembered on this device. One hairline marks
- * each open dock's edge and nothing else; there is no status bar (its parts are the chips under the input).
+ * each open dock's edge and nothing else; there is no status bar: who drives sits under the input, the checks and
+ * what needs you in the top bar, and with the agent hidden its presence floats over the code.
  */
 export function Desk({
   mode,
@@ -88,7 +90,6 @@ function DeskLayout({
   const ag = useEnterExit(layout.agent && !focus)
   const needs = desk.demo === 'no-agents' ? [] : needsOf({ ...desk, run, driver })
   const waitingCount = needs.filter((n) => n.kind === 'needs').length
-  const chips = <DeskChips needs={waitingCount} />
   // The window's title carries the module and, while something waits on you, a dot and the count (seen in the taskbar).
   useEffect(() => {
     document.title = `${waitingCount ? `● ${waitingCount} · ` : ''}${M4.module} — AVEL`
@@ -104,6 +105,12 @@ function DeskLayout({
     // Signal is built around its image, so picking it turns the image on.
     if (t.startsWith('signal-')) setGlass({ on: true, wallpaper: 'signal-lines' })
   }
+
+  // Going into only-the-code says once how to come back, in the toast.
+  const { notify } = desk
+  useEffect(() => {
+    if (focus) notify('Only the code. Esc or Ctrl+\\ brings the panels back.')
+  }, [focus, notify])
 
   // Ctrl+\ shows only the code, and again brings the docks back; Esc leaves too (unless a dialog, menu or list is
   // open, which Esc closes first). Captured, so Monaco doesn't take the keys.
@@ -152,6 +159,8 @@ function DeskLayout({
         paused={run.paused}
         onPause={togglePause}
         onTakeOver={() => setMode('pair')}
+        needs={waitingCount}
+        presence={presence.state}
       />
       <DeskBanner />
       {desk.demo === 'loading' ? (
@@ -191,7 +200,12 @@ function DeskLayout({
                 run={run}
                 presence={presence}
                 onDecide={decide}
-                parts={composerParts(waitingCount)}
+                tools={
+                  <>
+                    <ModeSwitch />
+                    <AgentChip />
+                  </>
+                }
               />
               {handle('agent', 'right', 'agent')}
             </div>
@@ -202,18 +216,12 @@ function DeskLayout({
             outputHeight={layout.size.output}
             outputHandle={handle('output', 'top', 'output panel')}
           />
+          {/* With the agent hidden, the presence floats over the code instead of a status bar: nothing goes missing. */}
+          {ag.shown ? null : (
+            <PresenceDock presence={presence} items={needs} onGo={goTo} onShowAgent={() => toggle('agent', true)} />
+          )}
+          <NoticeToast />
         </main>
-      )}
-      {/* With the agent hidden, its chips keep a thin bar of their own, so nothing they show goes missing. */}
-      {ag.shown ? null : (
-        <footer
-          data-bar="status"
-          data-glass-surface="clear"
-          aria-label="Status bar"
-          className="@container flex h-9 shrink-0 items-center gap-1 overflow-hidden px-2"
-        >
-          {chips}
-        </footer>
       )}
       <NeedsDrawer items={needs} onGo={goTo} />
       <HandBack />

@@ -111,7 +111,7 @@ export function Settings({
             <TabsTrigger value="file">settings.json</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="appearance" className="overflow-auto p-5">
+          <TabsContent value="appearance" className="overflow-auto p-6">
             <Appearance
               theme={theme}
               onTheme={onTheme}
@@ -122,7 +122,7 @@ export function Settings({
             />
           </TabsContent>
 
-          <TabsContent value="agents" className="space-y-6 overflow-auto p-5">
+          <TabsContent value="agents" className="space-y-6 overflow-auto p-6">
             {adding ? (
               <AddAgent
                 key={adding}
@@ -171,11 +171,11 @@ export function Settings({
             )}
           </TabsContent>
 
-          <TabsContent value="device" className="overflow-auto p-5">
+          <TabsContent value="device" className="overflow-auto p-6">
             <DeviceSection />
           </TabsContent>
 
-          <TabsContent value="shortcuts" className="space-y-6 overflow-auto p-5">
+          <TabsContent value="shortcuts" className="space-y-6 overflow-auto p-6">
             {SHORTCUTS.map(({ group, keys }) => (
               <Group key={group} title={group}>
                 {keys.map(([what, combo]) => (

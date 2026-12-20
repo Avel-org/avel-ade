@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, ChevronRight, Eye, ListChecks, ShieldCheck, X } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronRight, Copy, Eye, ListChecks, ShieldCheck, X } from 'lucide-react'
 import type * as React from 'react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import { AdvisorReview } from './advisor'
 import { AgentPlan } from './agent-plan'
 import { AgentFailed, NoAgents, Recovering } from './agent-states'
-import { Composer, type ComposerParts } from './composer'
+import { Composer } from './composer'
 import type { Presence } from './presence'
 import type { AgentRun, Choice } from './use-agent-run'
 
@@ -55,11 +55,11 @@ function Entry({
   className?: string
 }) {
   return (
-    <li aria-label={label} className={cn('flex gap-3 rounded-lg px-3 py-3 hover:bg-well', className)}>
+    <li aria-label={label} className={cn('group/entry flex gap-3 rounded-lg px-3 py-3', className)}>
       <span aria-hidden="true" className="mt-1 flex size-4 shrink-0 items-center justify-center text-muted-foreground">
         {icon}
       </span>
-      <div className="min-w-0 flex-1 space-y-2 text-ui leading-relaxed">
+      <div className="min-w-0 flex-1 space-y-2 text-ui leading-relaxed [&>p]:max-w-[68ch]">
         {title || meta || source ? (
           <p className="flex min-w-0 items-baseline gap-2">
             {title ? <span className="font-medium">{title}</span> : null}
@@ -70,6 +70,26 @@ function Entry({
         {children}
       </div>
     </li>
+  )
+}
+
+/** A small copy key that shows when the pointer is over its entry (or it has focus). */
+function CopyKey({ text, what }: { text: string; what: string }) {
+  const { notify } = useDesk()
+  return (
+    <Button
+      variant="ghost"
+      size="icon-xs"
+      aria-label={`Copy ${what}`}
+      title={`Copy ${what}`}
+      onClick={() => {
+        void navigator.clipboard?.writeText(text)
+        notify(`Copied ${text}`)
+      }}
+      className="size-5 text-muted-foreground opacity-0 group-hover/entry:opacity-100 focus-visible:opacity-100 [&_svg]:size-3"
+    >
+      <Copy />
+    </Button>
   )
 }
 
@@ -155,7 +175,12 @@ function TestRun() {
       icon={
         fixed ? <Check className="size-4 text-ok-foreground" /> : <X className="size-4 text-destructive-foreground" />
       }
-      title={<span className="font-mono text-xs">{M4.run}</span>}
+      title={
+        <span className="inline-flex items-center gap-1">
+          <span className="font-mono text-xs">{M4.run}</span>
+          <CopyKey text={M4.run} what="the command" />
+        </span>
+      }
       meta={fixed ? `${total} passed` : `${total - 1} passed · 1 failed`}
       source={<Source />}
     >
@@ -222,14 +247,14 @@ function Review() {
 
 /**
  * The agent, as Warp shows it: a stream of blocks in the middle of the window (what you asked, what it did, each run
- * and check marked local or factory-signed) and one input at the bottom, a block of its own (`parts` fills its chips).
+ * and check marked local or factory-signed) and one input at the bottom, a block of its own (`tools` go under its text).
  */
 export function AgentStream({
   mode,
   run,
   presence,
   onDecide,
-  parts,
+  tools,
   className,
 }: {
   mode: Mode
@@ -237,8 +262,8 @@ export function AgentStream({
   /** what the driver is doing, in words */
   presence: Presence
   onDecide: (c: Choice) => void
-  /** the input's chips: where your words land, mode and agent, checks and what needs you */
-  parts: ComposerParts
+  /** under the input's text: who drives, who you're talking to */
+  tools: React.ReactNode
   className?: string
 }) {
   const { demo, roles, agents, preflight } = useDesk()
@@ -282,7 +307,7 @@ export function AgentStream({
         </div>
       ) : (
         <ScrollArea className="flex-1">
-          <ol className="space-y-1 px-3 pt-4 pb-2">
+          <ol className="space-y-1.5 px-4 pt-5 pb-3">
             {/* Your message reads as input, the way Warp marks a prompt: a faint fill, the prompt mark in the gutter. */}
             <Entry label="You" icon={<ChevronRight className="size-4" />} className="bg-well">
               <p className="font-medium">Why does 24h + 1 min still get refunded?</p>
@@ -316,7 +341,7 @@ export function AgentStream({
       )}
       <Composer
         placeholder={driving ? `Tell ${driver} what to change` : `Ask ${driver} about this module`}
-        parts={parts}
+        tools={tools}
       />
     </section>
   )

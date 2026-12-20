@@ -117,7 +117,7 @@ export function HandBack() {
           </SheetDescription>
         </SheetHeader>
 
-        <div className="min-h-0 flex-1 space-y-6 overflow-auto p-5">
+        <div className="min-h-0 flex-1 space-y-7 overflow-auto p-6">
           {practice ? (
             // Practice ends here, honestly: no factory, so no hidden tests and no receipt.
             <p role="note" className="rounded-lg bg-accent p-3 text-ui leading-5">

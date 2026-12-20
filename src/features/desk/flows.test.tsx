@@ -61,7 +61,7 @@ it('the file tree opens demo files and says so for the rest', async () => {
   expect(await screen.findByRole('tab', { name: /routes\.ts/ })).toBeTruthy()
   fireEvent.click(within(tree).getByRole('button', { name: 'email' }))
   fireEvent.click(await within(tree).findByRole('button', { name: /send\.ts/ }))
-  expect(await screen.findByText(/send\.ts is outside this demo/)).toBeTruthy()
+  expect(await screen.findByText(/send\.ts isn’t in this demo/)).toBeTruthy()
 })
 
 it('a problem opens the locked test', async () => {

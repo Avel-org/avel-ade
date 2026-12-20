@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
+import { Button } from '@/components/ui/button'
 import { MISSIONS, PAST_RECEIPTS } from '@/demo/start'
 import { factorySign } from '@/features/handback/demo-factory'
 import type { SignedReceipt } from '@/features/handback/proof'
@@ -35,7 +36,7 @@ export function ReceiptPage({ missionId, moduleId }: { missionId: string; module
   }, [past])
 
   return (
-    <StartFrame className="p-6">
+    <StartFrame className="p-6" back="/">
       <div className="mx-auto w-[min(560px,100%)] space-y-5">
         <nav aria-label="Breadcrumb" className="text-ui text-muted-foreground">
           <Link to="/" className="hover:text-foreground hover:underline">
@@ -65,6 +66,9 @@ export function ReceiptPage({ missionId, moduleId }: { missionId: string; module
             <p className="text-foreground-2">
               This module hasn’t been handed back, so the factory hasn’t signed anything.
             </p>
+            <Button asChild size="sm" variant="primary">
+              <Link to="/">Go to missions</Link>
+            </Button>
           </StartCard>
         )}
       </div>

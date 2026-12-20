@@ -17,17 +17,6 @@ import { setSignedIn } from './device'
 import { ModuleRow } from './module-row'
 import { StartCard, StartFrame } from './start-frame'
 
-const greeting = (h: number) =>
-  h < 5
-    ? 'Working late'
-    : h < 12
-      ? 'Good morning'
-      : h < 17
-        ? 'Good afternoon'
-        : h < 22
-          ? 'Good evening'
-          : 'Working late'
-
 /** A labelled readout key: a silkscreen label and an LCD. */
 function Readout({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -141,7 +130,9 @@ function NoWork() {
 export function Home({ state = 'ready' }: { state?: HomeState }) {
   const empty = state !== 'ready'
   const navigate = useNavigate()
-  const [hour] = useState(() => new Date().getHours())
+  const [today] = useState(() =>
+    new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
+  )
   const missions = empty ? [] : MISSIONS
   const waiting = missions.flatMap((mi) => mi.modules.filter((m) => m.needsYou).map((m) => ({ mi, m })))
   const modules = missions.flatMap((mi) => mi.modules)
@@ -170,7 +161,7 @@ export function Home({ state = 'ready' }: { state?: HomeState }) {
       <div className="mx-auto w-[min(1040px,100%)] space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm text-muted-foreground">{greeting(hour)}, Operator</p>
+            <p className="text-sm text-muted-foreground">{today}</p>
             <h1 className="text-2xl font-semibold tracking-tight">Missions</h1>
           </div>
           {missions.length ? (
@@ -207,7 +198,7 @@ export function Home({ state = 'ready' }: { state?: HomeState }) {
             {waiting.map(({ mi, m }) => (
               <Button key={m.id} size="sm" variant="needs" asChild>
                 <Link to="/missions/$mission/$module" params={{ mission: mi.id, module: m.id }}>
-                  Look at it <ChevronRight aria-hidden="true" />
+                  Open {m.id} <ChevronRight aria-hidden="true" />
                 </Link>
               </Button>
             ))}

@@ -6,22 +6,13 @@ import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Textarea } from '@/components/ui/textarea'
 
-/** The input's three rows of chips, given by the desk. */
-export type ComposerParts = {
-  /** above the text: where your words land (branch, owned files) and the last notice */
-  context?: React.ReactNode
-  /** under the text, on the left: who drives, who you're talking to */
-  tools?: React.ReactNode
-  /** under the text, on the right: what's true now (checks, what needs you) */
-  status?: React.ReactNode
-}
-
 /**
- * The input, as one block, after Warp's: a raised card at the foot of the stream with where your words land above the
- * text, and the controls under it. It grows with what you type (up to six lines). Enter sends, Shift+Enter starts a
- * new line; the round key sends for the mouse and fills in once there's something to send.
+ * The input, as one block, after Warp's: a raised card at the foot of the stream, the text on top and under it only
+ * what changes the message (who drives, who you're talking to) and Send. Status lives in the top bar, so the row fits
+ * at any width. It grows with what you type (up to six lines). Enter sends, Shift+Enter starts a new line; the round
+ * key sends for the mouse and fills in once there's something to send.
  */
-export function Composer({ placeholder, parts }: { placeholder: string; parts?: ComposerParts }) {
+export function Composer({ placeholder, tools }: { placeholder: string; tools?: React.ReactNode }) {
   const [text, setText] = useState('')
   const ref = useRef<HTMLTextAreaElement>(null)
   const ready = !!text.trim()
@@ -50,11 +41,6 @@ export function Composer({ placeholder, parts }: { placeholder: string; parts?: 
           setText('')
         }}
       >
-        {parts?.context ? (
-          <div className="flex min-w-0 items-center gap-1.5 px-3.5 pt-2.5 text-label text-muted-foreground">
-            {parts.context}
-          </div>
-        ) : null}
         <label htmlFor="ask" className="sr-only">
           {placeholder}
         </label>
@@ -72,12 +58,11 @@ export function Composer({ placeholder, parts }: { placeholder: string; parts?: 
             }
           }}
           placeholder={placeholder}
-          className="min-h-9 w-full px-3.5 pt-2 pb-1.5 text-sm leading-normal"
+          className="min-h-10 w-full px-3.5 pt-3 pb-1.5 text-sm leading-normal"
         />
         <div className="flex min-w-0 items-center gap-1 px-1.5 pb-1.5">
-          {parts?.tools}
+          {tools}
           <span className="min-w-2 flex-1" />
-          {parts?.status}
           {/* the key to press, once there's something to send and room to say it */}
           {ready ? (
             <span

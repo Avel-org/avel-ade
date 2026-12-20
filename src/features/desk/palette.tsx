@@ -8,13 +8,13 @@ import {
   File,
   Lock,
   Bot,
-  PanelRight,
+  BotMessageSquare,
   Users,
-  PanelBottom,
-  PanelLeft,
+  SquareTerminal,
+  FolderTree,
   Palette as PaletteIcon,
   Play,
-  Scan,
+  Maximize2,
   Send,
   Settings,
 } from 'lucide-react'
@@ -136,16 +136,16 @@ export function Palette({
               <CommandSeparator />
               <CommandGroup>
                 <CommandItem value="toggle workspace" onSelect={run(() => onToggle('workspace'))}>
-                  <PanelLeft /> Workspace
+                  <FolderTree /> Workspace
                 </CommandItem>
                 <CommandItem value="toggle output panel" onSelect={run(() => onToggle('output'))}>
-                  <PanelBottom /> Output panel
+                  <SquareTerminal /> Output panel
                 </CommandItem>
                 <CommandItem value="toggle agent stream" onSelect={run(() => onToggle('agent'))}>
-                  <PanelRight /> Agent
+                  <BotMessageSquare /> Agent
                 </CommandItem>
                 <CommandItem value="only the code focus" onSelect={run(desk.toggleFocus)}>
-                  <Scan /> Only the code
+                  <Maximize2 /> Only the code
                 </CommandItem>
                 <CommandItem value="background image on off" onSelect={run(onGlass)}>
                   <PaletteIcon /> Background image on or off
