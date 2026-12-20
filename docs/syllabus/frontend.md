@@ -20,7 +20,7 @@ module exists, **how to approach** working on it, and **what will go wrong** so 
    text sizes. `primitives.test.ts` enforces it.
 2. **Features don't import features.** Shared code goes in `components/`, `lib/` or `contract/`.
    `structure.test.ts` enforces it.
-3. **Amber means "needs you", nowhere else.** `accent.test.ts` enforces it.
+3. **Violet means "needs you", nowhere else.** `accent.test.ts` enforces it.
 4. **Motion comes from the motion tokens.** No raw durations, no pulsing. `motion.test.ts` enforces it.
 5. **The app never says "verified"** unless a factory receipt checked on this device says so. Local pre-flight is
    never verified.
@@ -94,7 +94,7 @@ right once and every screen improves; skip them and every screen drifts.
 | A `text-ui` in a className silently drops the text colour | Without our config, tailwind-merge reads custom sizes as colours | `cn()` is configured; `lib/utils.test.ts`           |
 | A button wrapped in `asChild` crashes                     | A Slot needs exactly one child; extra spinner elements break it  | Button renders children alone with `asChild`; tests |
 | A new raw `<button>` sneaks into a feature                | It's quicker than finding the primitive                          | `primitives.test.ts`                                |
-| Amber used for decoration                                 | It looks nice                                                    | `accent.test.ts`                                    |
+| Violet used for decoration                                | It looks nice                                                    | `accent.test.ts`                                    |
 | A transition with a raw `200ms`                           | Copied from somewhere                                            | `motion.test.ts`                                    |
 | A new primitive nobody uses                               | Built "for later"                                                | knip                                                |
 | Text below 12px for words                                 | Squeezing a layout                                               | `primitives.test.ts` refuses typed sizes; review    |

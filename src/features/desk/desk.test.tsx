@@ -147,3 +147,30 @@ it('keeps to a bar budget: the title and the open files, and one next step on to
   expect(within(top).getByRole('button', { name: 'Run pre-flight' })).toBeTruthy()
   expect(within(top).queryByRole('button', { name: 'Hand back' })).toBeNull()
 })
+
+it('keeps the mission’s other sessions behind the module’s name', async () => {
+  await open('/missions/m-booking/M4')
+  fireEvent.click(await screen.findByRole('button', { name: /^M4 Refunds\. Other sessions/ }))
+  const list = await screen.findByRole('list', { name: 'Sessions' })
+  expect(
+    within(list)
+      .getByRole('link', { name: /M2 Booking API/ })
+      .getAttribute('href'),
+  ).toBe('/receipt/m-booking/M2')
+})
+
+it('folds the panel toggles into one Layout key that slides them open', async () => {
+  await renderApp('/missions/m-booking/M4')
+  const layout = await screen.findByRole('button', { name: 'Layout' })
+  expect(layout.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(layout)
+  expect(layout.getAttribute('aria-expanded')).toBe('true')
+  const panels = screen.getByRole('group', { name: 'Panels' })
+  expect(
+    within(panels)
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label')),
+  ).toEqual(['Workspace (Ctrl+B)', 'Agent (Ctrl+Alt+B)', 'Output panel (Ctrl+J)', 'Only the code (Ctrl+\\)'])
+  fireEvent.pointerDown(document.body)
+  expect(layout.getAttribute('aria-expanded')).toBe('false')
+})

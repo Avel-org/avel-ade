@@ -10,6 +10,8 @@ const ALLOW: Record<string, string> = {
   './features/start/home.tsx': 'the list of what waits on you, across modules',
   './components/presence.tsx': 'the A and the LED ring when something waits on you',
   './features/desk/needs-drawer.tsx': 'the Needs you drawer and its Answer keys',
+  './features/agent/dispatch.tsx': 'the team thread’s entry and lamp that wait on you',
+  './features/agent/threads-list.tsx': 'the thread whose agent waits on you, in the workspace list',
   './features/desk/desk-chips.tsx': 'the chip in the top bar that says how many things need you',
 }
 

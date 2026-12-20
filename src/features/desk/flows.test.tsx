@@ -73,6 +73,7 @@ it('a problem opens the locked test', async () => {
 
 it('only the code hides every dock, and Esc leaves', async () => {
   await open()
+  fireEvent.click(screen.getByRole('button', { name: 'Layout' }))
   fireEvent.click(screen.getByRole('button', { name: /^Only the code/ }))
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Agent' })).toBeNull())
   fireEvent.keyDown(window, { key: 'Escape' })
@@ -113,7 +114,7 @@ it('shows only the commands in the palette, and keeps the keys in Settings', asy
 
 it('sends from the one input under the stream, and clears it', async () => {
   await open()
-  const input = screen.getByRole('textbox', { name: 'Ask Iyo about this module' })
+  const input = screen.getByRole('textbox', { name: 'Message Iyo' })
   expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(true)
   fireEvent.change(input, { target: { value: 'Why?' } })
   fireEvent.submit(input.closest('form')!)

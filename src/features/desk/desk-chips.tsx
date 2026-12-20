@@ -1,16 +1,19 @@
-import { Check, ChevronUp, GitBranch, X } from 'lucide-react'
+import { Check, ChevronUp, X } from 'lucide-react'
 
 import { ProviderIcon } from '@/components/brand/provider-icon'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { MODES, type Mode, M4 } from '@/demo/m4'
+import { MODES, type Mode } from '@/demo/m4'
 import { AgentKeypad } from '@/features/agent/agent-keypad'
 import { cn } from '@/lib/utils'
 
 import { useDesk } from './desk-context'
 
-/** Who drives: Pair or Agent drives. Short words when its row is narrow ("Agent"), so it never pushes out of its box. */
-export function ModeSwitch() {
+/**
+ * Who drives: Pair or Agent drives. Short words when its row is narrow ("Agent"), so it never pushes out of its box.
+ * `quiet` drops the well, for the line under the input: the chosen one is just a soft tint.
+ */
+export function ModeSwitch({ quiet = false }: { quiet?: boolean }) {
   const { mode, setMode } = useDesk()
   return (
     <ToggleGroup
@@ -18,10 +21,15 @@ export function ModeSwitch() {
       value={mode}
       onValueChange={(v) => v && setMode(v as Mode)}
       aria-label="Who drives"
-      className="h-7 shrink-0 p-0.5"
+      className={cn('h-7 shrink-0 p-0.5', quiet && 'bg-transparent p-0 shadow-none')}
     >
       {MODES.map((m) => (
-        <ToggleGroupItem key={m.id} value={m.id} aria-label={m.label} className="h-6 px-2 text-xs">
+        <ToggleGroupItem
+          key={m.id}
+          value={m.id}
+          aria-label={m.label}
+          className={cn('h-6 px-2 text-xs', quiet && 'data-[state=on]:bg-accent data-[state=on]:shadow-none')}
+        >
           {m.label.split(' ')[0]}
           {m.label.includes(' ') ? (
             // a no-break space: the flex box would drop a plain one
@@ -34,7 +42,7 @@ export function ModeSwitch() {
 }
 
 /** Who you're talking to, and the keypad to change the driver and advisor. */
-export function AgentChip({ side = 'top' }: { side?: 'top' | 'bottom' }) {
+export function AgentChip({ side = 'top', className }: { side?: 'top' | 'bottom'; className?: string }) {
   const { roles, agents } = useDesk()
   const driver = roles.driver
   const tool = agents.find((a) => a.name === driver)
@@ -44,7 +52,7 @@ export function AgentChip({ side = 'top' }: { side?: 'top' | 'bottom' }) {
         variant="ghost"
         size="sm"
         aria-label={`Talking to ${driver}. Choose the driver and advisor`}
-        className="min-w-0 font-normal text-muted-foreground hover:text-foreground"
+        className={cn('min-w-0 font-normal text-muted-foreground hover:text-foreground', className)}
       >
         <ProviderIcon tool={tool?.tool} size={12} />
         <span className="text-foreground">{driver}</span>
@@ -52,29 +60,6 @@ export function AgentChip({ side = 'top' }: { side?: 'top' | 'bottom' }) {
         <ChevronUp aria-hidden="true" className="size-3.5" />
       </Button>
     </AgentKeypad>
-  )
-}
-
-/** The module's branch, as a quiet tag beside its name. A click copies it, for a terminal of your own. */
-export function BranchTag({ className }: { className?: string }) {
-  const { notify } = useDesk()
-  return (
-    <Button
-      variant="ghost"
-      size="inline"
-      title="Copy the branch name"
-      onClick={() => {
-        void navigator.clipboard?.writeText(M4.branch)
-        notify(`Copied ${M4.branch}`)
-      }}
-      className={cn(
-        'h-6 gap-1 px-1.5 font-mono text-label font-normal text-muted-foreground hover:text-foreground',
-        className,
-      )}
-    >
-      <GitBranch aria-hidden="true" className="size-3" />
-      {M4.branch}
-    </Button>
   )
 }
 

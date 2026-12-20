@@ -1,15 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Folder,
-  FolderOpen,
-  MailCheck,
-  PanelLeftClose,
-  Settings,
-  X,
-} from 'lucide-react'
+import { ChevronDown, ChevronRight, Folder, FolderOpen, PanelLeftClose, Settings } from 'lucide-react'
 
 import { PersonAvatar } from '@/components/brand/avatar'
 import { FileIcon } from '@/components/file-icon'
@@ -20,6 +9,8 @@ import { FILES } from '@/demo/files'
 import { M4, type TreeNode } from '@/demo/m4'
 import { matchesGlob } from '@/lib/glob'
 import { cn } from '@/lib/utils'
+
+import { AgentThreads } from '@/features/agent/threads-list'
 
 import { useDesk } from './desk-context'
 
@@ -111,9 +102,17 @@ function Tree({ nodes, depth = 0, base = '' }: { nodes: TreeNode[]; depth?: numb
   )
 }
 
-export function Workspace({ className, onHide }: { className?: string; onHide: () => void }) {
-  const { fixed, openSheet } = useDesk()
-  const passed = fixed ? M4.tests.length : M4.tests.filter((t) => t.pass).length
+export function Workspace({
+  className,
+  onHide,
+  driverNeeds,
+}: {
+  className?: string
+  onHide: () => void
+  /** whether the driver waits on you now, as the agent panel shows it */
+  driverNeeds: boolean
+}) {
+  const { openSheet, demo } = useDesk()
   return (
     <Panel
       className={className}
@@ -123,62 +122,12 @@ export function Workspace({ className, onHide }: { className?: string; onHide: (
       aria-label="Workspace"
     >
       <ScrollArea className="flex-1">
-        <Group title="Sessions">
-          <ul className="space-y-0.5 px-2">
-            {M4.sessions.map((s) => (
-              <li key={s.name}>
-                {s.live ? (
-                  <span
-                    aria-current="page"
-                    className="flex h-8 items-center gap-2.5 rounded-md bg-accent px-2.5 text-ui font-medium"
-                  >
-                    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-ok-foreground" />
-                    <span className="flex flex-1 items-baseline gap-2.5">
-                      <span className="flex-1 truncate">{s.name}</span>
-                      <span className="text-xs font-normal text-muted-foreground">{s.state}</span>
-                    </span>
-                  </span>
-                ) : (
-                  // A handed-back session opens its receipt.
-                  <Link
-                    to="/receipt/$mission/$module"
-                    params={{ mission: 'm-booking', module: s.name.split(' ')[0] }}
-                    className="flex h-8 items-center gap-2.5 rounded-md px-2.5 text-ui outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  >
-                    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-dim" />
-                    <span className="flex flex-1 items-baseline gap-2.5">
-                      <span className="flex-1 truncate">{s.name}</span>
-                      <span className="text-xs font-normal text-muted-foreground">{s.state}</span>
-                    </span>
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        </Group>
-
-        <Group title="Acceptance tests · locked" meta={`${passed} of ${M4.tests.length}`}>
-          <ul className="space-y-2 px-3 text-ui">
-            {M4.tests.map((t) => (
-              <li key={t.name} className="flex gap-2 leading-snug text-pretty">
-                {t.pass || fixed ? (
-                  <Check aria-label="passes" className="mt-0.5 size-3.5 shrink-0 text-ok-foreground" />
-                ) : (
-                  <X aria-label="fails" className="mt-0.5 size-3.5 shrink-0 text-destructive-foreground" />
-                )}
-                <span className={cn(t.pass || fixed ? 'text-foreground-2' : 'text-foreground')}>{t.name}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2.5 flex items-center gap-2 px-3 text-xs leading-5 text-muted-foreground">
-            <MailCheck aria-hidden="true" className="size-3.5 shrink-0" />
-            <span>
-              {M4.holdouts.deciding} hidden tests, run only by the factory
-              <span className="sr-only">: you see the count, never the tests</span>
-            </span>
-          </p>
-        </Group>
-
+        {/* a thread per agent, first, so talking to one is one click */}
+        {demo !== 'no-agents' ? (
+          <Group title="Threads" meta="Dispatch 07">
+            <AgentThreads driverNeeds={driverNeeds} />
+          </Group>
+        ) : null}
         <Group title="Files" meta={<span className="font-mono text-xs">{M4.owned}</span>}>
           <div className="px-2">
             <Tree nodes={M4.tree} />

@@ -296,8 +296,10 @@ The agent's stream (`stream.tsx`), as Warp shows an agent: one column of same-sh
   panels, keys and wells alike. Parts stand up or sink in by their hairline and shadow (`--depth-*`), never by a second
   grey; only a state (hover, selected, the current line) takes a tint. Light themes' code colours (`--syn-*`) are each at
   least 4.5:1 on the background and on the current line. Derived themes keep their own surfaces.
-- **"Needs you" is instrument amber** (`--needs`): `#C27A00` for rings and lamps in light (3.3:1, a non-text part),
-  `#8A5600` for text (5.9:1), `#FFB547` in dark (10.7:1). Signal keeps its own colour. Avatars never use amber.
+- **"Needs you" is a tuned violet** (`--needs`, since Dec 20): OKLCH hue 291, calmer than a stock violet so it belongs
+  to the neutrals. Light: `#7559CB` for rings and lamps (5.0:1), `#5C40A8` for text (7.4:1). Dark: `#AC9AF9` (7.8:1),
+  `#BBAEFC` for text (9.5:1). Every theme uses it, Signal included: it sits 100° or more from pass green, fail red and
+  Claude Code's orange, and away from every theme's tint. Agent marks never use it.
 - **Lamps** (`components/instruments.tsx`, drawn in app.css): a glass bead lit from inside with a soft, steady halo when
   on, recessed dark glass when off. No lamp pulses, anywhere: "needs you" is a request, not an alarm.
 - **Provider and model marks** (`components/brand/provider-icon.tsx`): the real marks, in their own colours, of the

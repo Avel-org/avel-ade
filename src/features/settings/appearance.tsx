@@ -79,7 +79,7 @@ export function Appearance({
         <Row
           label="Theme"
           labelId="theme-label"
-          hint="Signals keep their meaning in every theme: amber needs you, green a pass, red a fail."
+          hint="Signals keep their meaning in every theme: violet needs you, green a pass, red a fail."
         >
           <Select value={theme} onValueChange={onTheme}>
             <SelectTrigger aria-labelledby="theme-label" className="w-48">
