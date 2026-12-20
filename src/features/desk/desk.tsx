@@ -4,7 +4,6 @@ import { ResizeHandle } from '@/components/ui/resize-handle'
 
 import { enterExitClass, useEnterExit } from '@/lib/motion'
 import { cn } from '@/lib/utils'
-import { DISPATCH } from '@/demo/dispatch'
 import { M4, type Mode } from '@/demo/m4'
 import type { DeskState } from '@/demo/states'
 import { useAgentRun } from '@/features/agent/use-agent-run'
@@ -14,6 +13,7 @@ import type { ThemeChoice } from '@/features/themes/themes'
 import { useTheme } from '@/features/themes/use-theme'
 
 import { PILL } from '@/features/agent/composer'
+import { TEAM } from '@/features/agent/thread-model'
 import { AgentStream } from '@/features/agent/stream'
 import { presenceOf } from '@/features/agent/presence'
 import { AT, WINDOW } from '@/features/editor/fix'
@@ -115,7 +115,7 @@ function DeskLayout({
   const threads = desk.demo !== 'no-agents' && desk.demo !== 'agent-failed'
   useEffect(() => {
     if (!threads) return
-    const order = ['team', ...DISPATCH.team.map((s) => s.agent)]
+    const order = ['team', ...TEAM.map((s) => s.agent)]
     const mac = /Mac|iPhone|iPad/.test(navigator.platform)
     const onKey = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey) return
@@ -132,7 +132,7 @@ function DeskLayout({
       }
       const n = /^Digit(\d)$/.exec(e.code)?.[1]
       if (!n || e.shiftKey) return
-      const name = n === '0' ? 'team' : DISPATCH.team[Number(n) - 1]?.agent
+      const name = n === '0' ? 'team' : TEAM[Number(n) - 1]?.agent
       if (!name) return
       e.preventDefault()
       setThread(name)

@@ -20,8 +20,15 @@ import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import type { DispatchSeat } from '@/contract/factory'
-import { DISPATCH, type SeatState, type Slot, SUGGESTIONS, THREAD, type ThreadItem, WORKTREES } from '@/demo/dispatch'
+import {
+  MISSION_DOC,
+  type SeatState,
+  type Slot,
+  SUGGESTIONS,
+  THREAD,
+  type ThreadItem,
+  WORKTREES,
+} from '@/demo/dispatch'
 import { FILES } from '@/demo/files'
 import { M4 } from '@/demo/m4'
 import { useDesk } from '@/features/desk/desk-context'
@@ -37,7 +44,18 @@ import { Composer, PILL } from './composer'
 import { Boundary, Preflight, Review, TestRun } from './entries'
 import type { Presence } from './presence'
 import { RailCtx, Row } from './rail'
-import { foldBranches, LAMP, railsOf, ROLE, SAYS, seatOf, seatStates, soloItems, soloRails } from './thread-model'
+import {
+  foldBranches,
+  LAMP,
+  railsOf,
+  SAYS,
+  type Seat,
+  seatOf,
+  seatStates,
+  soloItems,
+  soloRails,
+  TEAM,
+} from './thread-model'
 import type { AgentRun, Choice } from './use-agent-run'
 
 // The agent panel, as the factory sends each module a team (Dec 20). Each agent has a thread of its own, listed in the
@@ -89,29 +107,29 @@ function PackageCard() {
     ['Locked tests', `${M4.tests.length}`],
     ['Hidden tests', `${M4.holdouts.deciding + M4.holdouts.advisory} (you see counts only)`],
     ['Budget', `$${M4.budget}`],
-    ['Library', DISPATCH.libraryRelease, true],
-    ['Rules', `v${DISPATCH.rulesVersion}`],
+    ['Library', M4.workOrder.libraryRelease, true],
+    ['Rules', `v${M4.workOrder.rulesVersion}`],
   ]
   return (
     <div className="my-2 rounded-xl bg-well p-4 shadow-raised">
       <p className="flex items-baseline gap-2 text-xs text-muted-foreground">
-        <span className="font-medium text-foreground">Package from the factory</span>
-        <span>{DISPATCH.receivedAt}</span>
+        <span className="font-medium text-foreground">Dispatched by the factory</span>
+        <span>{MISSION_DOC.at}</span>
         <Button
           variant="ghost"
           size="inline"
           className="ml-auto font-mono text-xs font-normal text-muted-foreground hover:text-foreground"
           title="Copy the package’s fingerprint"
           onClick={() => {
-            void navigator.clipboard?.writeText(DISPATCH.sha256)
+            void navigator.clipboard?.writeText(MISSION_DOC.hash)
             notify('Copied the package’s fingerprint')
           }}
         >
-          sha {DISPATCH.sha256.slice(0, 8)}
+          sha {MISSION_DOC.hash.slice(0, 8)}
           <Copy aria-hidden="true" className="size-3" />
         </Button>
       </p>
-      <p className="mt-2 text-sm font-medium text-pretty">{DISPATCH.brief}</p>
+      <p className="mt-2 text-sm font-medium text-pretty">{MISSION_DOC.brief}</p>
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
         {facts.map(([k, v, mono]) => (
           <div key={k} className="contents">
@@ -127,14 +145,14 @@ function PackageCard() {
         </CollapsibleTrigger>
         <CollapsibleContent>
           <ul className="mt-2.5 space-y-3">
-            {DISPATCH.team.map((s) => (
+            {TEAM.map((s) => (
               <li key={s.agent} className="flex gap-2.5">
                 <ProviderIcon tool={s.tool} size={14} className="mt-0.5" />
                 <div className="min-w-0 space-y-0.5 text-xs">
                   <p>
                     <span className="font-medium text-foreground">{s.agent}</span>{' '}
                     <span className="text-muted-foreground">
-                      {ROLE[s.role]} · {s.tool} · {s.model} · {s.writes ? 'may write' : 'read only'}
+                      {s.does} · {s.model} · {s.writes ? 'may write' : 'read only'}
                     </span>
                   </p>
                   <p className="text-pretty text-foreground-2">{s.brief}</p>
@@ -159,20 +177,20 @@ function TeamBar({ states, onOpen }: { states: Record<string, SeatState>; onOpen
         <span className="ml-auto shrink-0">from the factory</span>
       </p>
       <div role="group" aria-label="Team" className="flex flex-wrap gap-1.5">
-        {DISPATCH.team.map((s) => {
+        {TEAM.map((s) => {
           const st = states[s.agent] ?? 'idle'
           return (
             <Button
               key={s.agent}
               variant="ghost"
               size="sm"
-              aria-label={`${s.agent}, ${ROLE[s.role]}, ${SAYS[st]}. Open ${s.agent}’s thread`}
+              aria-label={`${s.agent}, ${s.does}, ${SAYS[st]}. Open ${s.agent}’s thread`}
               onClick={() => onOpen(s.agent)}
               className="rounded-full bg-well px-2.5 font-normal"
             >
               <ProviderIcon tool={s.tool} size={12} />
               <span className="font-medium text-foreground">{s.agent}</span>
-              <span className="text-muted-foreground @max-[26rem]:hidden">{ROLE[s.role]}</span>
+              <span className="text-muted-foreground @max-[26rem]:hidden">{s.does}</span>
               <Led state={LAMP[st]} />
             </Button>
           )
@@ -189,7 +207,7 @@ function AgentHeader({
   role,
   onBack,
 }: {
-  seat: DispatchSeat
+  seat: Seat
   state: SeatState
   /** its part now: the person may have swapped who drives */
   role: string
@@ -228,12 +246,12 @@ function AgentHeader({
 }
 
 /** The first entry of one agent's thread: its part of the package. */
-function GivenCard({ seat }: { seat: DispatchSeat }) {
+function GivenCard({ seat }: { seat: Seat }) {
   return (
     <div className="my-2 rounded-xl bg-well p-4 shadow-raised">
       <p className="flex items-baseline gap-2 text-xs text-muted-foreground">
         <span className="font-medium text-foreground">Given to {seat.agent}</span>
-        <span>{DISPATCH.receivedAt}</span>
+        <span>{MISSION_DOC.at}</span>
         <span className="ml-auto">{seat.writes ? 'may write' : 'read only'}</span>
       </p>
       <p className="mt-2 text-sm text-pretty">{seat.brief}</p>
@@ -250,7 +268,7 @@ function SendTo({ to, onTo }: { to: string; onTo: (t: string) => void }) {
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {DISPATCH.team.map((s) => (
+        {TEAM.map((s) => (
           <SelectItem key={s.agent} value={s.agent}>
             <span className="flex items-center gap-2">
               <ProviderIcon tool={s.tool} size={12} />
@@ -304,8 +322,7 @@ export function DispatchThread({
   const seat = seatOf(thread)
   const solo = !!seat
   // The package names the driver; on this device the person can swap who drives and who advises.
-  const roleOf = (s: DispatchSeat) =>
-    s.agent === driver ? 'drives' : s.agent === roles.advisor ? 'advises' : ROLE[s.role]
+  const roleOf = (s: Seat) => (s.agent === driver ? 'drives' : s.agent === roles.advisor ? 'advises' : s.does)
   // Entries from the desk's state show once there's something to show; the suggestion is Pair's, the plan Agent drives'.
   const shows: Record<Slot, boolean> = {
     'test-run': true,
@@ -389,7 +406,7 @@ export function DispatchThread({
             <GivenCard seat={seat} />
           </Row>
         ) : (
-          <Row key={t.id} rail={rail} lane={0} label="Package from the factory" nodeY={30} node={<PackageNode />}>
+          <Row key={t.id} rail={rail} lane={0} label="Dispatched by the factory" nodeY={30} node={<PackageNode />}>
             <PackageCard />
           </Row>
         )
@@ -583,7 +600,7 @@ export function DispatchThread({
     ? seat.agent === driver
       ? presence.text
       : `${seat.agent} ${SAYS[states[seat.agent] ?? 'idle']}`
-    : DISPATCH.team.map((s) => `${s.agent} ${SAYS[states[s.agent] ?? 'idle']}`).join(' · ')
+    : TEAM.map((s) => `${s.agent} ${SAYS[states[s.agent] ?? 'idle']}`).join(' · ')
 
   return (
     <section
@@ -648,7 +665,7 @@ export function DispatchThread({
         mentions={
           seat
             ? undefined
-            : DISPATCH.team.map((s) => ({
+            : TEAM.map((s) => ({
                 name: s.agent,
                 mark: <ProviderIcon tool={s.tool} size={12} />,
                 note: roleOf(s),
@@ -689,7 +706,7 @@ export function DispatchThread({
  * Who you're writing to in one agent's thread, inside the input: its mark and name. The driver's opens the keypad
  * (who drives and who advises); a helper's only says who it is.
  */
-function Recipient({ seat, driver }: { seat: DispatchSeat; driver: boolean }) {
+function Recipient({ seat, driver }: { seat: Seat; driver: boolean }) {
   return driver ? (
     <AgentKeypad side="top">
       <Button
@@ -712,7 +729,7 @@ function Recipient({ seat, driver }: { seat: DispatchSeat; driver: boolean }) {
 }
 
 /** Under one agent's input: the model it runs (a choice when it has several). Its tool is the pill's mark. */
-function ModelChip({ seat }: { seat: DispatchSeat }) {
+function ModelChip({ seat }: { seat: Seat }) {
   const { agents, tuneAgent } = useDesk()
   const set = agents.find((a) => a.name === seat.agent)
   const models = set?.models ?? []
@@ -749,7 +766,7 @@ function Divider() {
 }
 
 /** Where the agent works, quiet at the right of the input's row: its worktree, or that it only reads. */
-function WorktreeChip({ seat }: { seat: DispatchSeat }) {
+function WorktreeChip({ seat }: { seat: Seat }) {
   const w = WORKTREES[seat.agent]
   return (
     <span
@@ -782,7 +799,7 @@ function Who({
     <p className="flex items-baseline gap-2">
       <span className="font-medium">{name}</span>
       <span className="truncate text-xs text-muted-foreground">
-        {s && !solo ? `${ROLE[s.role]} · ` : null}
+        {s && !solo ? `${s.does} · ` : null}
         {at}
       </span>
       {note ? <span className="ml-auto shrink-0 text-xs text-needs-foreground">{note}</span> : null}

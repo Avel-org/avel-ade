@@ -3,11 +3,11 @@ import { Eye, GitBranch, Users } from 'lucide-react'
 import { ProviderIcon } from '@/components/brand/provider-icon'
 import { Led } from '@/components/instruments'
 import { RowButton } from '@/components/ui/row-button'
-import { DISPATCH, THREAD_TITLES, WORKTREES } from '@/demo/dispatch'
+import { THREAD_TITLES, WORKTREES } from '@/demo/dispatch'
 import { useDesk } from '@/features/desk/desk-context'
 import { cn } from '@/lib/utils'
 
-import { LAMP, ROLE, SAYS, seatStates } from './thread-model'
+import { LAMP, SAYS, seatStates, TEAM } from './thread-model'
 
 /**
  * The threads, for the workspace, the way a chat app lists them: the team's first, then each agent's thread under the
@@ -20,7 +20,7 @@ export function AgentThreads({ driverNeeds }: { driverNeeds: boolean }) {
   // the same answer the thread gives: the desk works out whether the driver waits on you
   const states = seatStates(roles.driver, driverNeeds)
   const running = (n: string) => states[n] === 'working' || states[n] === 'waiting'
-  const seats = [...DISPATCH.team].sort((a, b) => Number(running(b.agent)) - Number(running(a.agent)))
+  const seats = [...TEAM].sort((a, b) => Number(running(b.agent)) - Number(running(a.agent)))
   return (
     <div className="px-2">
       <RowButton
@@ -35,7 +35,7 @@ export function AgentThreads({ driverNeeds }: { driverNeeds: boolean }) {
       {seats.map((s) => {
         const st = states[s.agent] ?? 'idle'
         const w = WORKTREES[s.agent]
-        const key = DISPATCH.team.indexOf(s) + 1
+        const key = TEAM.indexOf(s) + 1
         return (
           <section key={s.agent} aria-label={w?.name ?? 'Reads only'} className="mt-2">
             <p className="flex h-6 items-center gap-1.5 px-2 text-xs text-muted-foreground">
@@ -48,7 +48,7 @@ export function AgentThreads({ driverNeeds }: { driverNeeds: boolean }) {
             </p>
             <RowButton
               aria-current={thread === s.agent ? 'page' : undefined}
-              aria-label={`${s.agent}, ${ROLE[s.role]}, ${SAYS[st]}${unread[s.agent] ? `, ${unread[s.agent]} new` : ''}${drafted(s.agent) ? ', draft' : ''}: ${THREAD_TITLES[s.agent] ?? ''}`}
+              aria-label={`${s.agent}, ${s.does}, ${SAYS[st]}${unread[s.agent] ? `, ${unread[s.agent]} new` : ''}${drafted(s.agent) ? ', draft' : ''}: ${THREAD_TITLES[s.agent] ?? ''}`}
               onClick={() => setThread(s.agent)}
               className="h-7 gap-2 py-0 text-ui"
             >

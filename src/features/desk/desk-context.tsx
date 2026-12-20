@@ -168,8 +168,8 @@ export function DeskProvider({
   const [roles, setRoles] = useState<Roles>({ driver: 'Iyo', advisor: 'Brennan' })
   // the driver's thread opens first
   const [thread, setThreadRaw] = useState('Iyo')
-  // demo: Brennan's review note and Sable's answer haven't been read
-  const [unread, setUnread] = useState<Record<string, number>>({ Brennan: 1, Sable: 2 })
+  // demo: Brennan's review note and Axis's answer haven't been read
+  const [unread, setUnread] = useState<Record<string, number>>({ Brennan: 1, Axis: 2 })
   const [lastNew, setLastNew] = useState<DeskApi['lastNew']>(null)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const setDraft = useCallback(

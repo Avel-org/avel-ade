@@ -107,35 +107,116 @@ export interface HandBackBundle {
   handoverNote: { checked: HandoverLine[]; notChecked: HandoverLine[] }
 }
 
+// ---------------------------------------------------------------- agents and roles
+// The factory names the roles and keeps the roster; the ADE only reads them. Adding a role or an agent is a change to
+// these lists and the roster's data, never to a screen: every screen reads a role's words and access from here.
+
+/** `dispatches.role` (contract 2.0.0, value-lists.ts): every job an agent can be dispatched to do. */
+export const DISPATCH_ROLES = [
+  'build',
+  'test-unit',
+  'test-e2e',
+  'review-spec',
+  'review-security',
+  'red-team',
+  'ui-contract',
+  'review-frontend',
+  'review-a11y-perf',
+  'api-contract',
+  'review-backend',
+  'holdout',
+] as const
+export type DispatchRole = (typeof DISPATCH_ROLES)[number]
+
+/** Each role in plain words, as the factory writes them (plain-templates.ts, `roleWords`). */
+export const ROLE_WORDS = {
+  build: 'Builds it',
+  'test-unit': 'Writes the tests',
+  'test-e2e': 'Writes the end-to-end tests',
+  'review-spec': 'Checks it against the plan',
+  'review-security': 'Checks its security',
+  'red-team': 'Tries to break it',
+  'ui-contract': 'Writes the screen contract',
+  'review-frontend': 'Reviews the screens',
+  'review-a11y-perf': 'Checks access and speed',
+  'api-contract': 'Writes the API contract',
+  'review-backend': 'Reviews the server side',
+  holdout: 'Writes the hidden tests',
+} as const satisfies Record<DispatchRole, string>
+
 /**
- * PROPOSED (Dec 20), not yet agreed with the factory: the `packages` module is Phase 5 and has no shape of its own yet.
- * A dispatch package, as the ADE would receive it: what the factory sent one module's team, and exactly what each agent
- * was given, so a run can be explained later from the package alone. Hidden tests appear as counts only, as in the
- * work order.
+ * What a role may do to the module's files on this device: only `build` writes. Everyone else reads (a test writer's
+ * tests arrive locked; the holdout writer never runs on a builder's device at all).
  */
-export interface DispatchPackage {
-  dispatchId: string
-  moduleId: string
-  workOrderVersion: number
-  libraryRelease: string
-  rulesVersion: number
-  /** the job, in the plan's words */
-  brief: string
-  /** the package's fingerprint: what it was, exactly */
-  sha256: string
-  receivedAt: string
-  team: DispatchSeat[]
+export const writesModule = (role: DispatchRole) => role === 'build'
+
+/** `dispatches.state` (contract 2.0.0). */
+export const DISPATCH_STATES = [
+  'pending',
+  'ready',
+  'starting',
+  'running',
+  'reporting',
+  'waiting_dependency',
+  'blocked_on_you',
+  'succeeded',
+  'failed',
+  'parked',
+  'cancelled',
+] as const
+export type DispatchState = (typeof DISPATCH_STATES)[number]
+
+/**
+ * One agent dispatched to one module: the factory's `DispatchDto` (routes 49 to 51), the fields the ADE reads. A
+ * module's team is its dispatches; there is no separate team or package object.
+ */
+export interface Dispatch {
+  id: string
+  missionId: string
+  moduleRunId: string | null
+  /** the roster agent's name */
+  agent: string
+  role: DispatchRole
+  state: DispatchState
+  /** which round of the module's work it belongs to */
+  wave: number
+  pass: number
+  /** the commit it finished on, once it has */
+  resultCommit: string | null
+  /** in plain words: what the job is for, the role ("Writes the tests") and its step */
+  plain: { summary: string; role: string; step: string }
 }
 
-/** One agent on a dispatch: who it is, what it may do, and what it was given. One driver per package writes. */
-export interface DispatchSeat {
-  agent: string
-  tool: string
+/** `task_docs`: exactly what one dispatched agent was given, with its fingerprint. */
+export interface TaskDoc {
+  dispatchId: string
+  version: number
+  body: string
+  hash: string
+}
+
+/**
+ * PROPOSED (Dec 20): one agent on the factory's roster. The roster lives in the factory repo, and the contract's
+ * `RosterDto` is still a placeholder (routes 47 and 48), so this shape is the ADE's reading of the roster table until
+ * the factory types it. Missions pin a `rosterVersion`.
+ */
+export interface RosterAgent {
+  name: string
+  /** the roster's group */
+  team: 'factory' | 'frontend' | 'backend' | 'reviewers' | 'testing'
+  /** leads its team (and reviews its modules) */
+  lead?: boolean
+  /** its job, in the roster's words */
+  does: string
   model: string
-  role: 'driver' | 'reviewer' | 'researcher'
-  /** may change the module's owned files: only the driver */
-  writes: boolean
-  /** this agent's part of the job */
-  brief: string
-  budgetUsd: number
+  effort?: 'high' | 'medium'
+  /** the dispatch roles it can take; empty for an agent that works outside dispatches (planning) */
+  roles: DispatchRole[]
+  /** reviewers never write, even when their role would let them */
+  readOnly?: boolean
+}
+
+export interface Roster {
+  version: string
+  agents: RosterAgent[]
 }

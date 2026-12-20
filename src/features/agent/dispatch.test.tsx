@@ -30,16 +30,16 @@ it('opens the team thread with the package and the team, and folds a finished br
   const pane = await desk()
   fireEvent.keyDown(window, { key: '0', code: 'Digit0', altKey: true })
   expect(await within(pane).findByRole('heading', { name: 'Team thread' })).toBeTruthy()
-  expect(within(pane).getAllByRole('listitem')[0]!.getAttribute('aria-label')).toBe('Package from the factory')
+  expect(within(pane).getAllByRole('listitem')[0]!.getAttribute('aria-label')).toBe('Dispatched by the factory')
   const team = within(pane).getByRole('group', { name: 'Team' })
-  expect(within(team).getAllByRole('button')).toHaveLength(3)
+  expect(within(team).getAllByRole('button')).toHaveLength(4)
   expect(within(pane).queryByText(/stores every time in UTC/)).toBeNull()
   fireEvent.click(within(pane).getAllByRole('button', { name: 'Show' })[0]!)
   expect(within(pane).getByText(/stores every time in UTC/)).toBeTruthy()
   // opening an agent from the team bar
-  fireEvent.click(within(team).getByRole('button', { name: /^Sable,/ }))
-  expect(within(pane).getByRole('heading', { name: 'Sable’s thread' })).toBeTruthy()
-  expect(within(pane).getByRole('listitem', { name: 'Iyo asked Sable' })).toBeTruthy()
+  fireEvent.click(within(team).getByRole('button', { name: /^Axis,/ }))
+  expect(within(pane).getByRole('heading', { name: 'Axis’s thread' })).toBeTruthy()
+  expect(within(pane).getByRole('listitem', { name: 'Iyo asked Axis' })).toBeTruthy()
 })
 
 it('lists a thread per agent in the workspace, under its worktree', async () => {
@@ -47,10 +47,10 @@ it('lists a thread per agent in the workspace, under its worktree', async () => 
   const ws = await workspace()
   expect(
     within(ws)
-      .getByRole('button', { name: /^Iyo, drives, waiting on you/ })
+      .getByRole('button', { name: /^Iyo, builds it, waiting on you/ })
       .getAttribute('aria-current'),
   ).toBe('page')
-  const brennan = within(ws).getByRole('button', { name: /^Brennan, reviews/ })
+  const brennan = within(ws).getByRole('button', { name: /^Brennan, checks it against the plan/ })
   fireEvent.click(brennan)
   expect(brennan.getAttribute('aria-current')).toBe('page')
   const pane = screen.getByRole('region', { name: 'Agent' })
@@ -87,8 +87,8 @@ it('offers replies, and quotes an entry you reply to', async () => {
 it('links the files an agent names, and marks what you haven’t read', async () => {
   await desk()
   const ws = await workspace()
-  fireEvent.click(within(ws).getByRole('button', { name: /^Sable, researches, done, 2 new/ }))
-  expect(within(ws).getByRole('button', { name: /^Sable, researches, done: / })).toBeTruthy()
+  fireEvent.click(within(ws).getByRole('button', { name: /^Axis, reviews the server side, done, 2 new/ }))
+  expect(within(ws).getByRole('button', { name: /^Axis, reviews the server side, done: / })).toBeTruthy()
   const pane = screen.getByRole('region', { name: 'Agent' })
   fireEvent.click(within(pane).getByRole('button', { name: 'bookings/types.ts' }))
   expect(await screen.findByText(/types\.ts isn’t in this demo/)).toBeTruthy()
@@ -139,8 +139,8 @@ it('steps through threads with Alt+arrows, opens a speaker’s thread, and marks
   fireEvent.keyDown(window, { key: 'ArrowUp', altKey: true })
   expect(await within(pane).findByRole('heading', { name: 'Team thread' })).toBeTruthy()
   fireEvent.click(within(pane).getAllByRole('button', { name: 'Show' })[0]!)
-  fireEvent.click(within(pane).getByRole('button', { name: 'Open Sable’s thread' }))
-  expect(within(pane).getByRole('heading', { name: 'Sable’s thread' })).toBeTruthy()
+  fireEvent.click(within(pane).getByRole('button', { name: 'Open Axis’s thread' }))
+  expect(within(pane).getByRole('heading', { name: 'Axis’s thread' })).toBeTruthy()
 })
 
 it('brings back what you sent with ↑, and says which threads hold a draft', async () => {
@@ -155,7 +155,7 @@ it('brings back what you sent with ↑, and says which threads hold a draft', as
   const ws = await workspace()
   fireEvent.keyDown(window, { key: '2', code: 'Digit2', altKey: true })
   await within(pane).findByRole('heading', { name: 'Brennan’s thread' })
-  expect(within(ws).getByRole('button', { name: /^Iyo, drives, .*, draft:/ })).toBeTruthy()
+  expect(within(ws).getByRole('button', { name: /^Iyo, builds it, .*, draft:/ })).toBeTruthy()
   expect(within(ws).queryByRole('button', { name: /^Brennan, .*draft/ })).toBeNull()
 })
 
@@ -169,7 +169,7 @@ it('says what each agent does in the @ list', async () => {
     within(list)
       .getAllByRole('option')
       .map((o) => o.textContent),
-  ).toEqual(['Iyodrives', 'Brennanadvises', 'Sableresearches'])
+  ).toEqual(['Iyodrives', 'Brennanadvises', 'Axisreviews the server side', 'Riggwrites the tests'])
 })
 
 it('follows a new driver: its thread opens, the list and the team input name it', async () => {
@@ -180,8 +180,10 @@ it('follows a new driver: its thread opens, the list and the team input name it'
   expect(await within(pane).findByRole('heading', { name: 'Brennan’s thread' })).toBeTruthy()
   fireEvent.keyDown(document.activeElement ?? window, { key: 'Escape' })
   const ws = await workspace()
-  expect(within(ws).getByRole('button', { name: /^Brennan, reviews, (working|waiting on you)/ })).toBeTruthy()
-  expect(within(ws).getByRole('button', { name: /^Iyo, drives, done/ })).toBeTruthy()
+  expect(
+    within(ws).getByRole('button', { name: /^Brennan, checks it against the plan, (working|waiting on you)/ }),
+  ).toBeTruthy()
+  expect(within(ws).getByRole('button', { name: /^Iyo, builds it, working/ })).toBeTruthy()
   fireEvent.click(within(ws).getByRole('button', { name: /^Team thread/ }))
   expect(within(pane).getByRole('combobox', { name: 'Ask Brennan, or @ an agent' })).toBeTruthy()
 })

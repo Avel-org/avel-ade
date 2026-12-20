@@ -35,10 +35,10 @@ export const ALIGNMENT: Alignment[] = [
   },
   {
     ade: 'agent',
-    factory: ['knowledge', 'roster', 'packages', 'evals', 'events'],
+    factory: ['knowledge', 'roster', 'factory', 'evals', 'events'],
     uses: ['decisions'],
     matches:
-      'The pinned library release; facts the factory confirmed in, proposed lessons out; one event format for both logs; the dispatch package (proposed)',
+      "The pinned library release; facts the factory confirmed in, proposed lessons out; one event format for both logs; a module's team is its dispatches (roles and roster from the factory; the roster's shape proposed)",
   },
   {
     ade: 'handback',
