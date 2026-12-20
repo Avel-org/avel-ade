@@ -24,6 +24,11 @@ export type Reader = {
 /** Reads and writes, inside one transaction. */
 export type Tx = Reader & {
   readonly run: (sql: string, params?: Params) => StatementResultingChanges
+  /**
+   * Runs `fn` once this transaction has committed, never if it rolls back: for telling others about a change (waking a
+   * subscriber) only when the change is real. It runs on the next microtask, outside the transaction.
+   */
+  readonly afterCommit: (fn: () => void) => void
 }
 
 export type Db = {
@@ -170,15 +175,18 @@ function wrap(raw: DatabaseSync): Db {
       const live = () => {
         if (!open) throw new Error('This Tx belongs to a transaction that has ended; write inside db.transact()')
       }
+      const committed: (() => void)[] = []
       const tx: Tx = {
         get: (sql, params = []) => (live(), get(sql, params)),
         all: (sql, params = []) => (live(), all(sql, params)),
         run: (sql, params = []) => (live(), run(sql, params)),
+        afterCommit: (hook) => (live(), void committed.push(hook)),
       }
       raw.exec('BEGIN IMMEDIATE')
       try {
         const result = fn(tx)
         raw.exec(result.ok ? 'COMMIT' : 'ROLLBACK')
+        if (result.ok) for (const hook of committed) queueMicrotask(hook)
         return result
       } catch (error) {
         rollback(raw)

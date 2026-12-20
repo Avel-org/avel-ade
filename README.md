@@ -82,7 +82,9 @@ src/
   styles/app.css        Tailwind entry and every token
 scripts/glass/          works out the glass table (npm run glass)
 engine/                 the engine (npm workspace @avel/engine). Built so far: src/db (migrations, the only write path
-                        db.transact(), value lists, generated Drizzle schema) and src/kernel (ids, clock, Result, logger)
+                        db.transact(), value lists, generated Drizzle schema), src/kernel (ids, clock, Result, logger,
+                        canonical JSON, the bus), src/modules/sessions (the log, the command ledger, blobs) and the
+                        replay check; src/spike is the throwaway ACP spike
 docs/                   the dev guide, frontend, backend, factory alignment and database specs, the data model
 ```
 

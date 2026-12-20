@@ -58,6 +58,8 @@ engine/                            the @avel/engine workspace, with its own tsco
     values.ts                      every value list the database stores
   src/kernel/                      shared by every module, owned by none
   src/modules/<module>/            one folder per module (section 5)
+  src/modules/projections.ts       each module's part in rebuilding its tables from the log
+  src/modules/replay.ts            the replay: those tables rebuilt from the log alone, to compare with the live ones
   src/api/                         the engine API server
 packages/engine-contract/          schemas and routes for UI ↔ engine (the UI imports only this)
 docs/                              this file, data-model.md
@@ -208,6 +210,25 @@ and the command ledger (what's in flight).
 - **Rules:** one writer per session; `seq` from 0 with no gaps; each event carries the previous one's hash, computed
   over RFC 8785 canonical JSON; on start, the chain is checked and the first broken link is named. The log is never
   edited.
+- **Built (Dec 19), with what it settled:**
+  - `append(ctx, tx, sessionId, event)` runs inside the caller's transaction; the next seq and the previous hash are
+    read in that same transaction. A test has five processes write one session at once: no repeat, no gap.
+  - `append` returns a `Result`: it refuses a session that has ended (after a hand back, only `handback.accepted`,
+    `receipt.issued` and `receipt.checked` still go in) and a payload that can't hash the same everywhere, such as an
+    agent's text with a broken character. Return its error from the transaction and the row change rolls back too.
+  - One open session at a time on a lease, and in a room. Whether the lease is still live and the room ready is for
+    `factory` and `workspace` to say, through their own `index.ts`, when they're built.
+  - A command lost in a crash can still be settled by its real answer arriving late, so it isn't sent again.
+  - Times in events are integer UTC milliseconds. Canonical JSON refuses a `Date` (and NaN, a lone surrogate, any
+    non-plain object), so nothing can hash differently from one machine to another. A fixed hash vector, worked out
+    separately, is checked in.
+  - The chain check names the first broken link for an edit, a dropped event, two events swapped, a dropped tail, and
+    an edit whose own hash was redone. A rewrite of the whole tail and the session's head together can't be told
+    apart locally: the hand back's `eventLogHead`, held by the factory, is what catches that.
+  - `subscribe` resumes from any seq, and hears of an event only once its transaction commits (`tx.afterCommit`).
+    It's in-process: a write from another process isn't heard until the next one from this process.
+  - Rows the log describes are rebuilt from it by each module's projection (`modules/projections.ts`); the replay
+    check compares them with the live rows. A module's tests end with `expectReplayMatches(db)`.
 
 ### agents
 
@@ -332,7 +353,7 @@ The tests build their own inputs. The engine ships no data.
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | 0. Workspaces and the database ✓  | `engine/` is a workspace with its schema, first migration and rule tests; `npm run check` runs both                |
 | 1. **Spike** (from the handoff) ✓ | The engine drives the fake agent over ACP into a hash-chained log, and resumes by itself after the agent is killed |
-| 2. Kernel, sessions, settings     | The database, migrations, the log with its chain check, the replay test                                            |
+| 2. Kernel, sessions ✓, settings   | The database, migrations, the log with its chain check, the replay test                                            |
 | 3. Workspace and fence            | A local room on the module's branch; refused writes logged; `treeHash`                                             |
 | 4. Agents and approvals           | One real agent over ACP drives a session; Pair suggestions and decisions work from the UI                          |
 | 5. Checks                         | Local pre-flight with stale detection, as the desk shows it today                                                  |
