@@ -49,7 +49,7 @@ const VERIFIED: Record<string, string> = {
   './features/handback/preflight.ts': 'says pre-flight never means verified',
   './features/handback/demo-factory.ts': 'the demo factory, which signs',
   './features/editor/output-panes.tsx': 'says only the receipt makes it verified',
-  './features/agent/stream.tsx': 'says only the factory’s rerun makes a result verified (the local tag)',
+  './features/agent/entries.tsx': 'says only the factory’s rerun makes a result verified (the local tag)',
   './features/agent/advisor.tsx': 'says the factory decides what is verified',
 }
 

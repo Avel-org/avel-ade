@@ -100,6 +100,17 @@ export interface DeskApi {
   commit: (message: string) => void
   roles: Roles
   setRole: (role: keyof Roles, name: string | null) => void
+  /** the thread open in the agent panel: an agent's name, or 'team' */
+  thread: string
+  /** opens a thread, and marks what it had unread as read */
+  setThread: (t: string) => void
+  /** what each thread has that you haven't read */
+  unread: Record<string, number>
+  /** the thread just opened, and how many of its last entries were new: where its "New" line goes */
+  lastNew: { thread: string; n: number } | null
+  /** what's half-typed in each thread's input, kept while another thread is open */
+  drafts: Record<string, string>
+  setDraft: (thread: string, text: string) => void
 }
 
 const Ctx = createContext<DeskApi | null>(null)
@@ -155,6 +166,24 @@ export function DeskProvider({
       })),
   )
   const [roles, setRoles] = useState<Roles>({ driver: 'Iyo', advisor: 'Brennan' })
+  // the driver's thread opens first
+  const [thread, setThreadRaw] = useState('Iyo')
+  // demo: Brennan's review note and Sable's answer haven't been read
+  const [unread, setUnread] = useState<Record<string, number>>({ Brennan: 1, Sable: 2 })
+  const [lastNew, setLastNew] = useState<DeskApi['lastNew']>(null)
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const setDraft = useCallback(
+    (t: string, text: string) => setDrafts((d) => (d[t] === text ? d : { ...d, [t]: text })),
+    [],
+  )
+  const setThread = useCallback(
+    (t: string) => {
+      setLastNew(unread[t] ? { thread: t, n: unread[t] } : null)
+      if (unread[t]) setUnread((u) => ({ ...u, [t]: 0 }))
+      setThreadRaw(t)
+    },
+    [unread],
+  )
   const [committed, setCommitted] = useState(false)
   const [syncState, setSync] = useState<DeskApi['sync']>('none')
   const [advisory, setAdvisory] = useState<DeskApi['advisory']>({ left: M4.holdouts.budget, state: 'idle' })
@@ -287,12 +316,20 @@ export function DeskProvider({
       notify(`Committed 3f2c91e: ${message}. Sending it to the module branch.`)
     },
     roles,
-    setRole: (role, name) =>
+    setRole: (role, name) => {
+      if (role === 'driver' && name) setThread(name) // the new driver's thread is the one to talk in
       setRoles((r) => {
         if (role === 'driver' && name) return { driver: name, advisor: r.advisor === name ? r.driver : r.advisor }
         if (role === 'advisor') return { ...r, advisor: name === r.driver ? null : name }
         return r
-      }),
+      })
+    },
+    thread,
+    setThread,
+    unread,
+    lastNew,
+    drafts,
+    setDraft,
   }
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>
 }

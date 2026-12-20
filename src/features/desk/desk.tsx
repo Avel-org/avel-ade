@@ -1,9 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { ResizeHandle } from '@/components/ui/resize-handle'
 
 import { enterExitClass, useEnterExit } from '@/lib/motion'
 import { cn } from '@/lib/utils'
+import { DISPATCH } from '@/demo/dispatch'
 import { M4, type Mode } from '@/demo/m4'
 import type { DeskState } from '@/demo/states'
 import { useAgentRun } from '@/features/agent/use-agent-run'
@@ -12,6 +13,7 @@ import { type Dock, type Layout, SIZE, useLayout } from './use-layout'
 import type { ThemeChoice } from '@/features/themes/themes'
 import { useTheme } from '@/features/themes/use-theme'
 
+import { PILL } from '@/features/agent/composer'
 import { AgentStream } from '@/features/agent/stream'
 import { presenceOf } from '@/features/agent/presence'
 import { AT, WINDOW } from '@/features/editor/fix'
@@ -106,6 +108,47 @@ function DeskLayout({
     if (t.startsWith('signal-')) setGlass({ on: true, wallpaper: 'signal-lines' })
   }
 
+  // Alt+0 opens the team thread, Alt+1… each agent's (by key position, so it works on any layout). They wait while a
+  // dialog or the palette is open, and while there are no threads. On a Mac, Option types characters and moves by
+  // paragraph in text, so there they leave text fields alone.
+  const { setThread, thread } = desk
+  const threads = desk.demo !== 'no-agents' && desk.demo !== 'agent-failed'
+  useEffect(() => {
+    if (!threads) return
+    const order = ['team', ...DISPATCH.team.map((s) => s.agent)]
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform)
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey) return
+      const target = e.target as HTMLElement | null
+      if (document.querySelector('[role="dialog"]')) return
+      if (mac && target?.closest?.('input, textarea, [contenteditable="true"]')) return
+      // Alt+↑ / Alt+↓ step through the threads, except in the code, where they move lines
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        if (target?.closest?.('.monaco-editor')) return
+        e.preventDefault()
+        const i = order.indexOf(thread)
+        setThread(order[(i + (e.key === 'ArrowDown' ? 1 : order.length - 1)) % order.length]!)
+        return
+      }
+      const n = /^Digit(\d)$/.exec(e.code)?.[1]
+      if (!n || e.shiftKey) return
+      const name = n === '0' ? 'team' : DISPATCH.team[Number(n) - 1]?.agent
+      if (!name) return
+      e.preventDefault()
+      setThread(name)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [setThread, thread, threads])
+
+  // Opening an agent's thread from the workspace brings the agent panel back if it was hidden.
+  const opened = useRef(desk.thread)
+  useEffect(() => {
+    if (opened.current === desk.thread) return
+    opened.current = desk.thread
+    toggle('agent', true)
+  }, [desk.thread, toggle])
+
   // Going into only-the-code says once how to come back, in the toast.
   const { notify } = desk
   useEffect(() => {
@@ -180,7 +223,11 @@ function DeskLayout({
               )}
               style={narrow ? undefined : { width: layout.size.workspace }}
             >
-              <Workspace className="h-full border-r border-line-row" onHide={() => toggle('workspace', false)} />
+              <Workspace
+                className="h-full border-r border-line-row"
+                onHide={() => toggle('workspace', false)}
+                driverNeeds={presence.state === 'needs'}
+              />
               {handle('workspace', 'right', 'workspace')}
             </div>
           ) : null}
@@ -200,12 +247,8 @@ function DeskLayout({
                 run={run}
                 presence={presence}
                 onDecide={decide}
-                tools={
-                  <>
-                    <ModeSwitch />
-                    <AgentChip />
-                  </>
-                }
+                tools={<ModeSwitch quiet />}
+                chip={<AgentChip className={PILL} />}
               />
               {handle('agent', 'right', 'agent')}
             </div>

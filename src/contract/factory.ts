@@ -106,3 +106,36 @@ export interface HandBackBundle {
   advisoryQuestionsUsed: number
   handoverNote: { checked: HandoverLine[]; notChecked: HandoverLine[] }
 }
+
+/**
+ * PROPOSED (Dec 20), not yet agreed with the factory: the `packages` module is Phase 5 and has no shape of its own yet.
+ * A dispatch package, as the ADE would receive it: what the factory sent one module's team, and exactly what each agent
+ * was given, so a run can be explained later from the package alone. Hidden tests appear as counts only, as in the
+ * work order.
+ */
+export interface DispatchPackage {
+  dispatchId: string
+  moduleId: string
+  workOrderVersion: number
+  libraryRelease: string
+  rulesVersion: number
+  /** the job, in the plan's words */
+  brief: string
+  /** the package's fingerprint: what it was, exactly */
+  sha256: string
+  receivedAt: string
+  team: DispatchSeat[]
+}
+
+/** One agent on a dispatch: who it is, what it may do, and what it was given. One driver per package writes. */
+export interface DispatchSeat {
+  agent: string
+  tool: string
+  model: string
+  role: 'driver' | 'reviewer' | 'researcher'
+  /** may change the module's owned files: only the driver */
+  writes: boolean
+  /** this agent's part of the job */
+  brief: string
+  budgetUsd: number
+}
