@@ -218,6 +218,28 @@ describe('transact', () => {
     expect(rows(db)).toEqual({ settings: 0, events: 0 })
   })
 
+  it('runs after-commit work once the transaction has committed, and never after a rollback', async () => {
+    const { db } = seeded()
+    const ran: string[] = []
+    db.transact((tx) => {
+      tx.afterCommit(() => ran.push('committed'))
+      expect(ran).toEqual([]) // not while the transaction is still open
+      return ok(undefined)
+    })
+    db.transact((tx) => {
+      tx.afterCommit(() => ran.push('rolled back'))
+      return err('no')
+    })
+    expect(() =>
+      db.transact((tx) => {
+        tx.afterCommit(() => ran.push('threw'))
+        throw new Error('bug')
+      }),
+    ).toThrow('bug')
+    await Promise.resolve()
+    expect(ran).toEqual(['committed'])
+  })
+
   it('cannot be nested', () => {
     const { db } = seeded()
     opened.push(db)

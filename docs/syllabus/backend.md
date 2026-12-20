@@ -31,14 +31,14 @@ wrong** so you test for it before it happens.
 
 The lessons follow `backend-modules.md` §8 step by step. Lesson 0 is built (Dec 19): the database, its rule tests
 and the kernel's ids, clock, `Result` and logger. Lesson 1, the spike, is built too; what it learned is in
-`backend-modules.md` §9. Lesson 2 is next. Step 9 of that build order (the UI moves off demo data) is Lesson 11 of the
+`backend-modules.md` §9. Lesson 2, sessions, is built (see `backend-modules.md` → sessions). Lesson 3 is next. Step 9 of that build order (the UI moves off demo data) is Lesson 11 of the
 [frontend syllabus](frontend.md).
 
 | #   | Lesson              | Build-order step | Status    | Depends on  |
 | --- | ------------------- | ---------------- | --------- | ----------- |
 | 0   | Database and kernel | 0 (kernel in 2)  | Built     | nothing     |
 | 1   | The spike           | 1                | Built     | 0           |
-| 2   | sessions (the log)  | 2                | Not built | 0           |
+| 2   | sessions (the log)  | 2                | Built     | 0           |
 | 3   | settings            | 2                | Not built | 0, 2        |
 | 4   | fence               | 3                | Not built | 0, 2        |
 | 5   | workspace           | 3                | Not built | 0, 2, 4     |
@@ -154,7 +154,7 @@ canonicalization).
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | The chain breaks after an upgrade with no tampering | Hashing `JSON.stringify` output instead of canonical JSON; key order or number format changed      | Hash only RFC 8785 output; a fixed test vector checked into the repo     |
 | Two events get the same `seq`, or a gap appears     | Two writers for one session, or `seq` read outside the transaction                                 | One writer per session; `seq` assigned inside `transact`; a unique index |
-| Dates hash differently on different machines        | `Date` objects serialized with local time or milliseconds dropped                                  | Store UTC ISO strings in events; never a `Date` object                   |
+| Dates hash differently on different machines        | `Date` objects serialized with local time or milliseconds dropped                                  | Store times as integer UTC milliseconds; canonical JSON refuses a `Date` |
 | Replay doesn't match the live tables                | A module updated a row without writing the event, or wrote a derived field the event doesn't carry | The replay test, run on every module's tests                             |
 | The UI misses events after a reconnect              | `subscribe` starts from "now" instead of the last `seq` the UI saw                                 | Subscribe takes `fromSeq`; a test that drops and resumes the stream      |
 | The blob store fills up with duplicates             | Storing by id instead of by content hash                                                           | Key blobs by SHA-256; a test that the same content is stored once        |

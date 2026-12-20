@@ -492,13 +492,14 @@ out of the drawing.
 ## 4. The event log
 
 Every change on the device is one event, appended in the same transaction as the row it changes. Events are numbered
-from 0 with no gaps, each carries the previous event's hash, and the last hash vouches for the whole log. The rows above
+from 0 with no gaps, each carries the previous event's hash, and the last hash vouches for the whole log. An event's
+time (`at`, and any time in its payload) is integer UTC milliseconds, so it hashes the same everywhere. The rows above
 are the current state; the log is the history and the source for the hand-back bundle and its approvals.
 
 | Event                         | Payload                                                                      | Written by | Changes                                          |
 | ----------------------------- | ---------------------------------------------------------------------------- | ---------- | ------------------------------------------------ |
 | `session.started`             | leaseId, roomId, baseCommit                                                  | sessions   | SESSION                                          |
-| `session.resumed`             | after (an interruption kind)                                                 | sessions   | SESSION                                          |
+| `session.resumed`             | after (`engine_restarted`, `room_restarted`, `device_slept`)                 | sessions   | SESSION                                          |
 | `session.ended`               | state                                                                        | sessions   | SESSION                                          |
 | `lease.taken`                 | leaseId, mode, fencingToken                                                  | factory    | LEASE (copy)                                     |
 | `lease.mode_changed`          | leaseId, mode                                                                | factory    | LEASE (copy)                                     |

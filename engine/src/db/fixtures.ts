@@ -19,9 +19,10 @@ export function insert(raw: DatabaseSync, table: string, row: Record<string, SQL
 
 /**
  * A fresh database (in memory unless a file path is given) with one org, person, mission, module, active lease, local
- * room and open session.
+ * room and open session. The session is inserted bare, with no log; leave it out (`session: false`) to start sessions
+ * through the sessions module instead.
  */
-export function seeded(path = ':memory:') {
+export function seeded(path = ':memory:', options: { session?: boolean } = {}) {
   const db = openDatabase(path)
   const clock = testClock(T0)
   const newId = idMaker(clock)
@@ -54,14 +55,15 @@ export function seeded(path = ':memory:') {
     state: 'ready',
     created_at: T0,
   })
-  insert(raw, 'session', {
-    id: ids.session,
-    lease_id: ids.lease,
-    room_id: ids.room,
-    base_commit: 'abc1234',
-    state: 'active',
-    started_at: T0,
-  })
+  if (options.session !== false)
+    insert(raw, 'session', {
+      id: ids.session,
+      lease_id: ids.lease,
+      room_id: ids.room,
+      base_commit: 'abc1234',
+      state: 'active',
+      started_at: T0,
+    })
   return { db, raw, clock, newId, ids }
 }
 
