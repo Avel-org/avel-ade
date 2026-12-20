@@ -1,65 +1,96 @@
-import { Monitor } from 'lucide-react'
+import { ImagePlus, Monitor, Wand2 } from 'lucide-react'
+import { useState } from 'react'
 
+import { Button } from '@/components/ui/button'
+import { FileButton } from '@/components/ui/file-button'
 import { Slider } from '@/components/ui/slider'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Group, Row } from '@/features/settings/parts'
-import { BASE, type GlassSettings, type Wallpaper, WALLPAPERS, wallpaperFile } from './glass'
-import { glassBlocked, type GlassLook, inDesktopApp } from './use-glass'
+import type { ThemeChoice } from '@/features/themes/themes'
+import { type GlassSettings, STRENGTH_STEPS, type Wallpaper, WALLPAPERS, wallpaperFile } from './glass'
+import { glassBlocked, type GlassLook, type GlassTools, inDesktopApp } from './use-glass'
 
 /**
- * Glass settings, in Settings › Appearance: solid, glass or frost and, once the panels are glass, the wallpaper, dim
- * and blur, and what the panels had to do to stay readable. Solid shows only the choice: nothing below it applies.
+ * Settings › Appearance › Background: Solid, or an image under the whole window. With an image: which one (or your
+ * own), how strongly it shows (never past what the theme's text allows), and Fit the theme. Solid shows only the
+ * choice: nothing below it applies.
  */
 export function GlassControls({
   glass,
   onGlass,
   look,
+  tools,
+  onTheme,
 }: {
   glass: GlassSettings
   onGlass: (patch: Partial<GlassSettings>) => void
   look: GlassLook
+  tools: GlassTools
+  onTheme: (t: ThemeChoice) => void
 }) {
   const blocked = glassBlocked()
-  const raised = (['clear', 'frost'] as const).filter((s) => look.alpha[s] > BASE[s])
-  const names = { clear: 'side panels and bars', frost: 'the editor' }
-  const showGlass = glass.on && !blocked
+  const [said, setSaid] = useState('')
+  const showImage = glass.on && !blocked
+  const tiles: { id: Wallpaper; name: string }[] = [
+    ...WALLPAPERS,
+    ...(tools.ownUrl ? [{ id: 'own' as const, name: 'Your image' }] : []),
+  ]
+  const strength = Math.min(glass.strength, look.maxStrength)
+  const capped = look.maxStrength < STRENGTH_STEPS.at(-1)!
+
+  const pick = async (file: File) => {
+    setSaid('Measuring your image…')
+    try {
+      await tools.pickImage(file)
+      setSaid('Your image is the background.')
+    } catch (e) {
+      setSaid(e instanceof Error ? e.message : 'The image could not be read.')
+    }
+  }
+  const fit = () => {
+    const t = tools.fit()
+    if (!t) return setSaid('No theme keeps its text readable over this image. Solid is the clearer choice.')
+    onTheme(t.id)
+    setSaid(`Theme set to ${t.name}.`)
+  }
+
   return (
     <Group>
       <Row
-        label="Panels"
-        labelId="surface-label"
+        label="Background"
+        labelId="background-label"
         hint={
           blocked
-            ? 'Your system asks for less transparency, so the panels stay solid.'
-            : 'Solid, or glass over a wallpaper. Frost is glass that’s easier to read.'
+            ? 'Your system asks for less transparency, so the background stays solid.'
+            : 'Solid, or an image under the whole window. Text stays readable either way.'
         }
       >
         <ToggleGroup
           type="single"
-          aria-labelledby="surface-label"
-          value={!glass.on ? 'solid' : glass.frost ? 'frost' : 'glass'}
-          onValueChange={(v) => v && onGlass({ on: v !== 'solid', frost: v === 'frost' })}
+          aria-labelledby="background-label"
+          value={glass.on ? 'image' : 'solid'}
+          onValueChange={(v) => v && onGlass({ on: v === 'image' })}
+          disabled={blocked}
         >
           <ToggleGroupItem value="solid">Solid</ToggleGroupItem>
-          <ToggleGroupItem value="glass">Glass</ToggleGroupItem>
-          <ToggleGroupItem value="frost">Frost</ToggleGroupItem>
+          <ToggleGroupItem value="image">Image</ToggleGroupItem>
         </ToggleGroup>
       </Row>
 
-      {showGlass ? (
+      {showImage ? (
         <>
           <div className="space-y-2 px-4 py-3">
             <p id="wp-label" className="font-medium">
-              Wallpaper
+              Image
             </p>
             <ToggleGroup
               type="single"
               value={glass.wallpaper}
               onValueChange={(v) => v && onGlass({ wallpaper: v as Wallpaper, on: true })}
               aria-labelledby="wp-label"
-              className="grid w-full grid-cols-5 gap-1.5 p-1.5"
+              className="grid w-full grid-cols-3 gap-1.5 p-1.5 sm:grid-cols-6"
             >
-              {WALLPAPERS.map((w) => {
+              {tiles.map((w) => {
                 const off = w.id === 'system' && !inDesktopApp()
                 return (
                   <ToggleGroupItem
@@ -73,9 +104,15 @@ export function GlassControls({
                       <span className="grid aspect-[16/10] place-items-center rounded bg-background shadow-inset">
                         <Monitor aria-hidden="true" className="size-4" />
                       </span>
+                    ) : w.id === 'own' ? (
+                      <img
+                        src={tools.ownUrl!}
+                        alt=""
+                        className="aspect-[16/10] w-full rounded object-cover shadow-inset"
+                      />
                     ) : (
-                      // Day art on light themes, night art on dark ones, as behind the panels. The hidden one
-                      // isn't fetched (lazy images load only when shown).
+                      // Day art on light themes, night art on dark ones, as behind the window. The hidden one isn't
+                      // fetched (lazy images load only when shown).
                       [false, true].map((night) => (
                         <img
                           key={String(night)}
@@ -89,53 +126,61 @@ export function GlassControls({
                         />
                       ))
                     )}
-                    <span className="truncate text-center">{w.name}</span>
+                    <span className="text-center text-balance whitespace-normal">{w.name}</span>
                   </ToggleGroupItem>
                 )
               })}
             </ToggleGroup>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <FileButton size="sm" accept="image/*" onFile={pick}>
+                <ImagePlus />
+                Use your own image…
+              </FileButton>
+              <Button size="sm" onClick={fit} disabled={look.measuring}>
+                <Wand2 />
+                Fit the theme
+              </Button>
+            </div>
           </div>
 
-          {(
-            [
-              ['dim', 'Wallpaper dim', 0, 60, 5, glass.dim, '%'],
-              ['blur', 'Blur', 0, 40, 2, glass.blur ?? 14, ' px'],
-            ] as const
-          ).map(([key, label, min, max, step, value, unit]) => (
-            <Row key={key} label={label} labelId={`${key}-label`}>
-              <Slider
-                aria-labelledby={`${key}-label`}
-                min={min}
-                max={max}
-                step={step}
-                value={[value]}
-                onValueChange={([v]) => onGlass({ [key]: v })}
-                disabled={glass.wallpaper === 'system'}
-                className="w-48"
-              />
-              <span className="w-12 text-right font-mono text-xs tabular-nums">
-                {value}
-                {unit}
-              </span>
-            </Row>
-          ))}
+          <Row
+            label="Image strength"
+            labelId="strength-label"
+            hint={
+              look.measuring
+                ? 'Measuring your image…'
+                : capped
+                  ? `Kept to ${look.maxStrength}% so text stays readable in this theme.`
+                  : 'How much of the image shows through.'
+            }
+          >
+            <Slider
+              aria-labelledby="strength-label"
+              min={STRENGTH_STEPS[0]}
+              max={Math.max(STRENGTH_STEPS[0], look.maxStrength)}
+              step={STRENGTH_STEPS[1] - STRENGTH_STEPS[0]}
+              value={[Math.max(STRENGTH_STEPS[0], strength)]}
+              onValueChange={([v]) => onGlass({ strength: v })}
+              disabled={glass.wallpaper === 'system' || look.measuring || look.maxStrength < STRENGTH_STEPS[0]}
+              className="w-48"
+            />
+            <span className="w-12 text-right font-mono text-xs tabular-nums">{strength}%</span>
+          </Row>
 
+          {!look.met ? (
+            <p className="px-4 py-3 text-xs leading-5 text-muted-foreground">
+              Over this image, some text in this theme stays under 4.5:1 even at the strongest overlay. Try Fit the
+              theme, another image, or Solid.
+            </p>
+          ) : null}
           <p className="px-4 py-3 text-xs leading-5 text-muted-foreground">
-            {[
-              look.met
-                ? 'Text reads at 7:1 and secondary text at 5:1 or better, anywhere on this wallpaper.'
-                : `At this dim, some secondary text can fall below 5:1 even on the most solid glass.${look.minDim !== null ? ` Dim to ${look.minDim}% or more for full contrast.` : ''}`,
-              look.tone ? `Wallpaper highlights softened (step ${look.tone} of 4).` : '',
-              raised.length
-                ? `Made more solid: ${raised.map((s) => `${names[s]} ${Math.round(look.alpha[s] * 100)}%`).join(', ')}.`
-                : 'Every panel stays at its clearest.',
-              'Hold the eye button to peek at the whole wallpaper.',
-            ]
-              .filter(Boolean)
-              .join(' ')}
+            Hold the eye button in the status bar to see the whole image.
           </p>
         </>
       ) : null}
+      <output aria-live="polite" className="sr-only">
+        {said}
+      </output>
     </Group>
   )
 }

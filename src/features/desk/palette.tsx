@@ -145,11 +145,11 @@ export function Palette({
                 <CommandItem value="toggle agent pane" onSelect={run(() => onToggle('agent'))}>
                   <PanelRight /> Agent pane
                 </CommandItem>
-                <CommandItem value="focus" onSelect={run(desk.toggleFocus)}>
-                  <Scan /> Focus
+                <CommandItem value="only the code focus" onSelect={run(desk.toggleFocus)}>
+                  <Scan /> Only the code
                 </CommandItem>
-                <CommandItem value="glass on off" onSelect={run(onGlass)}>
-                  <PaletteIcon /> Glass on or off
+                <CommandItem value="background image on off" onSelect={run(onGlass)}>
+                  <PaletteIcon /> Background image on or off
                 </CommandItem>
                 <CommandItem value="settings" onSelect={run(() => desk.openSheet('settings', 'appearance'))}>
                   <Settings /> Settings…

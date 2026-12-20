@@ -38,7 +38,7 @@ export function Composer({
   return (
     <div className="space-y-2 border-t border-line-row p-3">
       {text.trim() === '' && prompts.length ? (
-        <div className="-mx-3 flex [scrollbar-width:none] gap-2 overflow-x-auto px-3" aria-label="Suggested questions">
+        <div className="flex flex-wrap gap-2" aria-label="Suggested questions">
           {prompts.map((p) => (
             <Button key={p} size="sm" className="font-normal" onClick={() => setText(p)}>
               {p}

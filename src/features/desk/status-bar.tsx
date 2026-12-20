@@ -35,6 +35,7 @@ export function StatusBar({
   return (
     <footer
       data-glass-surface="clear"
+      data-bar="status"
       aria-label="Status bar"
       className="flex h-9 shrink-0 items-center gap-4 overflow-hidden px-4 text-xs whitespace-nowrap text-muted-foreground"
     >

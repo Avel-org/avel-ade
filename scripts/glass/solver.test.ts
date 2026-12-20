@@ -1,51 +1,63 @@
 import { describe, expect, it } from 'vitest'
 
-import { BASE, MAX_ALPHA } from '../../src/features/glass/glass.ts'
-import { contrastRgb, extremes, hexToRgb, over, type RGB, solveAlpha, tone, withHalo } from './solver.ts'
+import { MAX_SCRIM, TONES } from '../../src/features/glass/glass.ts'
+import { contrastRgb, hexToRgb, inksOf, over, type RGB, solveBackdrop, solveScrim } from './solver.ts'
 
-const bg = hexToRgb('#14181D') // AVEL dark
-const ink = { color: hexToRgb('#E9EBEC'), min: 7 }
-const muted = { color: hexToRgb('#A7ADB3'), min: 4.5 }
-const HALO = 0.21
+const bg = hexToRgb('#0F1216') // AVEL dark
+const body = { color: hexToRgb('#E6E8EA'), min: 7 }
+const muted = { color: hexToRgb('#A3A9B0'), min: 4.5 }
 
-describe('glass opacity', () => {
-  it('keeps the base when the wallpaper behind is already calm', () => {
-    const calm: RGB[] = [[20, 24, 29]]
-    expect(solveAlpha(bg, [ink, muted], calm, BASE.clear, HALO, MAX_ALPHA)).toEqual({ alpha: BASE.clear, met: true })
+describe('the backdrop overlay', () => {
+  it('needs no overlay over an image already as dark as the theme', () => {
+    const calm: RGB[] = [[15, 18, 22]]
+    expect(solveScrim(bg, [body, muted], calm, MAX_SCRIM)).toEqual({ scrim: 0, met: true })
   })
 
-  it('rises over a bright patch until the text reads', () => {
+  it('rises over a bright patch only until every ink reads', () => {
     const bright: RGB[] = [[246, 188, 107]] // the sunset in Dusk Shrine
-    const { alpha, met } = solveAlpha(bg, [ink, muted], bright, BASE.clear, HALO, MAX_ALPHA)
+    const { scrim, met } = solveScrim(bg, [body, muted], bright, MAX_SCRIM)
     expect(met).toBe(true)
-    expect(alpha).toBeGreaterThan(BASE.clear)
-    expect(contrastRgb(muted.color, over(bg, bright[0], withHalo(alpha, HALO)))).toBeGreaterThanOrEqual(4.5)
-    expect(contrastRgb(ink.color, over(bg, bright[0], withHalo(alpha, HALO)))).toBeGreaterThanOrEqual(7)
+    const under = over(bg, bright[0], scrim)
+    expect(contrastRgb(body.color, under)).toBeGreaterThanOrEqual(7)
+    expect(contrastRgb(muted.color, under)).toBeGreaterThanOrEqual(4.5)
+    // the tightest ink sits just above its goal (min + 0.1); the search stops within 0.005 and rounds up to 0.01,
+    // so two steps less and it wouldn't
+    const tight = Math.min(contrastRgb(body.color, under) / 7.1, contrastRgb(muted.color, under) / 4.6)
+    expect(tight).toBeGreaterThanOrEqual(1)
+    expect(tight).toBeLessThan(1.05)
+    const less = over(bg, bright[0], scrim - 0.02)
+    expect(Math.min(contrastRgb(body.color, less) / 7.1, contrastRgb(muted.color, less) / 4.6)).toBeLessThan(1)
   })
 
-  it('counts the text halo: the same wallpaper needs less glass with it than without', () => {
-    const bright: RGB[] = [[246, 188, 107]]
-    expect(solveAlpha(bg, [ink, muted], bright, 0, HALO, MAX_ALPHA).alpha).toBeLessThan(
-      solveAlpha(bg, [ink, muted], bright, 0, 0, MAX_ALPHA).alpha,
-    )
+  it('says so when a theme can’t get there', () => {
+    // a grey at 4.56:1 on the solid theme falls to 4.28:1 over white even at the strongest overlay
+    const grey = { color: [125, 125, 125] as RGB, min: 4.5 }
+    expect(solveScrim(bg, [grey, body], [[255, 255, 255]], MAX_SCRIM)).toEqual({
+      scrim: MAX_SCRIM,
+      met: false,
+    })
   })
 
-  it('never goes past the most solid glass it allows', () => {
-    const white: RGB[] = [[255, 255, 255]]
-    expect(solveAlpha(bg, [{ color: bg, min: 21 }], white, BASE.frost, HALO, MAX_ALPHA).alpha).toBe(MAX_ALPHA)
+  it('tones the image when that lowers the overlay', () => {
+    const bright: RGB[] = [
+      [246, 188, 107],
+      [255, 255, 255],
+      [20, 24, 29],
+    ]
+    const untoned = solveScrim(bg, [body, muted], bright, MAX_SCRIM)
+    const toned = solveBackdrop(bg, [body, muted], bright, TONES.dark, MAX_SCRIM)
+    expect(toned.tone).toBeGreaterThan(0)
+    expect(toned.scrim).toBeLessThan(untoned.scrim)
   })
 
-  it('gives the same answer from the extremes as from the worst sample', () => {
-    const many: RGB[] = Array.from({ length: 5000 }, (_, i) => [(i * 37) % 256, (i * 91) % 256, (i * 53) % 256])
-    expect(extremes(many).length).toBeLessThan(400)
-    const all = solveAlpha(bg, [ink, muted], many, BASE.clear, HALO, MAX_ALPHA)
-    const worstOnly = solveAlpha(bg, [ink, muted], [[255, 255, 255]], BASE.clear, HALO, MAX_ALPHA)
-    expect(all.alpha).toBeLessThanOrEqual(worstOnly.alpha)
-  })
-
-  it('tones the wallpaper the way CSS brightness() then contrast() does, clamped at each step', () => {
-    expect(tone([255, 128, 0], 1, 1)).toEqual([255, 128, 0])
-    expect(tone([255, 255, 255], 1.24, 1)).toEqual([255, 255, 255])
-    expect(tone([255, 255, 255], 0.5, 0.7).map(Math.round)).toEqual([128, 128, 128])
+  it('asks body text for 7:1 and every other text colour for 4.5:1', () => {
+    const inks = inksOf({
+      background: '#0F1216',
+      foreground: '#E6E8EA',
+      muted: '#A3A9B0',
+      dim: '#8F949A',
+      extra: ['#FFB547'],
+    })
+    expect(inks.map((i) => i.min)).toEqual([7, 4.5, 4.5, 4.5])
   })
 })

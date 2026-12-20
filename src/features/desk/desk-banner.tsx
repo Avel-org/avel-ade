@@ -64,7 +64,8 @@ export function DeskBanner() {
     return (
       <output
         data-glass-surface="clear"
-        className="flex shrink-0 animate-in items-center gap-3 border-t border-line-row bg-accent px-4 py-2 text-ui fade-in-0 motion-enter slide-in-from-top-1"
+        data-bar="banner"
+        className="flex shrink-0 animate-in items-center gap-3 bg-accent px-4 py-2 text-ui fade-in-0 motion-enter slide-in-from-top-1"
       >
         <GraduationCap aria-hidden className="size-4 shrink-0 text-foreground-2" />
         <p className="min-w-0 flex-1">
@@ -84,8 +85,9 @@ export function DeskBanner() {
     <div
       role={b.tone === 'bad' ? 'alert' : 'status'}
       data-glass-surface="clear"
+      data-bar="banner"
       className={cn(
-        'flex shrink-0 animate-in items-center gap-3 border-t border-line-row px-4 py-2 text-ui fade-in-0 motion-enter slide-in-from-top-1',
+        'flex shrink-0 animate-in items-center gap-3 px-4 py-2 text-ui fade-in-0 motion-enter slide-in-from-top-1',
         b.tone === 'bad' ? 'bg-destructive/12' : 'bg-accent',
       )}
     >

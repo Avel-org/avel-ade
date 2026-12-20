@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { M4 } from '@/demo/m4'
 import { readMotion } from '@/lib/motion'
 import type { GlassSettings } from '@/features/glass/glass'
-import type { GlassLook } from '@/features/glass/use-glass'
+import type { GlassLook, GlassTools } from '@/features/glass/use-glass'
 import type { ThemeChoice } from '@/features/themes/themes'
 
 import { type SettingsSection, useDesk } from '@/features/desk/desk-context'
@@ -38,13 +38,16 @@ const SHORTCUTS: { group: string; keys: [string, string][] }[] = [
     keys: [
       ['Workspace', 'Ctrl B'],
       ['Output panel', 'Ctrl J'],
+      ['Agent', 'Ctrl Alt B'],
+      ['Only the code', 'Ctrl \\'],
+      ['Resize a panel from its edge (or drag it)', '← →'],
     ],
   },
   {
     group: 'Editing',
     keys: [
       ['Accept a suggestion', 'Ctrl ↵'],
-      ['Leave focus', 'Esc'],
+      ['Leave only the code', 'Esc'],
     ],
   },
 ]
@@ -55,12 +58,14 @@ export function Settings({
   glass,
   onGlass,
   glassLook,
+  glassTools,
 }: {
   theme: ThemeChoice
   onTheme: (t: ThemeChoice) => void
   glass: GlassSettings
   onGlass: (patch: Partial<GlassSettings>) => void
   glassLook: GlassLook
+  glassTools: GlassTools
 }) {
   const { sheet, openSheet, settingsSection, mode, notify } = useDesk()
   const { agents: ready, addAgent, roles } = useDesk()
@@ -100,7 +105,7 @@ export function Settings({
           onValueChange={(v) => openSheet('settings', v as SettingsSection)}
           className="min-h-0 flex-1"
         >
-          <TabsList aria-label="Settings sections" className="h-11 shrink-0 border-b border-line-row px-3">
+          <TabsList aria-label="Settings sections" className="h-11 shrink-0 px-3">
             <TabsTrigger value="appearance">Appearance</TabsTrigger>
             <TabsTrigger value="agents">Coding agents</TabsTrigger>
             <TabsTrigger value="device">This device</TabsTrigger>
@@ -109,7 +114,14 @@ export function Settings({
           </TabsList>
 
           <TabsContent value="appearance" className="overflow-auto p-5">
-            <Appearance theme={theme} onTheme={onTheme} glass={glass} onGlass={onGlass} glassLook={glassLook} />
+            <Appearance
+              theme={theme}
+              onTheme={onTheme}
+              glass={glass}
+              onGlass={onGlass}
+              glassLook={glassLook}
+              glassTools={glassTools}
+            />
           </TabsContent>
 
           <TabsContent value="agents" className="space-y-6 overflow-auto p-5">

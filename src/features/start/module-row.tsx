@@ -96,7 +96,7 @@ export function ModuleRow({ mission, m }: { mission: Mission; m: ModuleCard }) {
   const holder = m.people[0]?.name ?? 'the holder'
   const open = m.state === 'yours' || m.state === 'open'
   return (
-    <tr className={cn('group border-t border-line-row', open ? 'hover:bg-accent/60' : 'text-foreground-2')}>
+    <tr className={cn('group', open ? 'hover:bg-accent/60' : 'text-foreground-2')}>
       <th
         scope="row"
         aria-labelledby={`${m.id}-name`}

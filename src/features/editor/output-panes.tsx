@@ -276,7 +276,7 @@ export function PreflightPane() {
           times over the module's life. The deciding holdouts run only at Gate 5 and can't be asked about. A budget of 0 is
           the factory turning it off, and the row goes. */}
       {M4.holdouts.budget > 0 ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line-row pt-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-2.5 text-xs">
           <span className="min-w-0 flex-1 text-muted-foreground" aria-live="polite">
             {advisory.state === 'running'
               ? 'The factory is running the advisory hidden tests…'
@@ -315,7 +315,7 @@ export function LogPane() {
       <Table>
         <tbody>
           {M4.log.map((r) => (
-            <tr key={r.seq} className="border-t border-line-row align-top">
+            <tr key={r.seq} className="align-top">
               <td className="py-1.5 pr-3 font-mono text-xs text-muted-foreground tabular-nums">{r.seq}</td>
               <td className="py-1.5 pr-3 font-mono text-xs text-muted-foreground tabular-nums">{r.at}</td>
               <td className="py-1.5 pr-3 font-medium">{r.kind}</td>

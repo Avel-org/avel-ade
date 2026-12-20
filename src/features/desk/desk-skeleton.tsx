@@ -8,11 +8,7 @@ const LINES = [62, 48, 0, 70, 54, 40, 0, 66, 58, 74, 36, 0, 52, 44]
 
 export function DeskSkeleton({ workspace, agent }: { workspace: boolean; agent: boolean }) {
   return (
-    <main
-      aria-busy="true"
-      aria-label={`Opening ${M4.module}`}
-      className="desk-main flex min-h-0 flex-1 border-y border-line-row"
-    >
+    <main aria-busy="true" aria-label={`Opening ${M4.module}`} className="desk-main flex min-h-0 flex-1">
       <h1 className="sr-only">Opening {M4.module}…</h1>
       {workspace ? (
         <div className="w-[clamp(220px,20vw,272px)] shrink-0 space-y-3 border-r border-line-row p-3">

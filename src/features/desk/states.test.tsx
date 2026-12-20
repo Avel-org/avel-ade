@@ -32,7 +32,9 @@ it('tells a pre-flight that couldn’t run from one that failed', async () => {
 it('runs the practice mission on this device, and ends it without a receipt', async () => {
   await renderApp('/missions/practice/M4')
   expect(await screen.findByText('Practice mission, on this device only.')).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Hand back' }))
+  // before pre-flight has passed, Hand back is in the palette
+  fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+  fireEvent.click(await screen.findByRole('option', { name: /Hand back/ }))
   const sheet = await screen.findByRole('dialog', { name: /Hand back M4/ })
   expect(within(sheet).getByText(/never gets a receipt and is never verified/)).toBeTruthy()
   expect(within(sheet).getByRole('button', { name: 'Finish practice' })).toBeTruthy()

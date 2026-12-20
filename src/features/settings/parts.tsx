@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 // The two shapes every Settings tab is built from, so the tabs line up: a Group (a small heading, an optional line
 // under it, and its rows in one framed list) and a Row (what it is on the left, its control on the right).
 
-const FRAME = 'divide-y divide-line-row overflow-hidden rounded-lg border border-line-row'
+const FRAME = 'overflow-hidden rounded-lg border border-line-row'
 
 export function Group({
   title,

@@ -109,7 +109,7 @@ export function AddAgent({
         )}
       </p>
 
-      <div className="flex items-center justify-end gap-2 border-t border-line-row pt-4">
+      <div className="flex items-center justify-end gap-2 pt-4">
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>

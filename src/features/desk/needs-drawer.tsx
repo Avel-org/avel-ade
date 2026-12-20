@@ -59,7 +59,7 @@ export function NeedsDrawer({ items, onGo }: { items: NeedItem[]; onGo: (go: Nee
           </ToggleGroup>
         </div>
         <Tabs value={kind} onValueChange={(v) => setKind(v as NeedKind)} className="min-h-0 flex-1">
-          <TabsList aria-label="What" className="h-11 shrink-0 border-b border-line-row px-3">
+          <TabsList aria-label="What" className="h-11 shrink-0 px-3">
             {KINDS.map((k) => {
               const n = shown.filter((i) => i.kind === k.id).length
               return (
@@ -74,7 +74,7 @@ export function NeedsDrawer({ items, onGo }: { items: NeedItem[]; onGo: (go: Nee
             return (
               <TabsContent key={k.id} value={k.id} className="overflow-auto p-4">
                 {list.length ? (
-                  <ul className="divide-y divide-line-row">
+                  <ul>
                     {list.map((i) => (
                       <li key={i.kind + i.id} className="flex items-center gap-3 py-2.5">
                         <Led state={LAMP[i.kind]} className="size-2" />

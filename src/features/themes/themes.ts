@@ -118,3 +118,53 @@ export function apply(t: Theme, root: HTMLElement = document.documentElement) {
   for (const name of Object.keys(derive(THEMES[2]))) root.style.removeProperty(name) // clear the last theme's values
   for (const [name, value] of Object.entries(derive(t))) root.style.setProperty(name, value)
 }
+
+/** The text colours a backdrop is solved for (src/features/glass/contrast.ts). */
+export interface ThemeInks {
+  background: string
+  foreground: string
+  muted: string
+  dim: string
+  extra?: readonly string[]
+}
+
+/** AVEL dark and light keep their colours in app.css; these must equal it (glass.test.ts checks). */
+export const OWN_INKS: Record<'avel-dark' | 'avel-light', ThemeInks> = {
+  'avel-dark': { background: '#0F1216', foreground: '#E6E8EA', muted: '#A3A9B0', dim: '#8F949A' },
+  'avel-light': { background: '#FAFBFC', foreground: '#15181C', muted: '#545A63', dim: '#5F656E' },
+}
+
+/**
+ * The other text colours that sit on the backdrop, by stylesheet block: the signals (needs you, pass, fail) and the
+ * code colours a theme sets. These must equal app.css (glass.test.ts checks). Dark themes other than Signal set only
+ * the keyword and regexp colours and keep Monaco's string colour (#CE9178).
+ */
+export const TEXT_COLOURS = {
+  signals: {
+    light: ['#8A5600', '#286B25', '#B0233A'],
+    dark: ['#FFB547', '#62CB55', '#FF6B70'],
+    'signal-dark': ['#A9BCFF', '#62CB55', '#FF6B70'],
+    'signal-light': ['#2A44C4', '#286B25', '#B0233A'],
+  },
+  syntax: {
+    light: ['#2B53A8', '#6A47A3', '#15181C', '#4F5763', '#9A4317', '#0E6E4C', '#9C3363'],
+    dark: ['#6FAEE8', '#CE9178', '#EA8F8F'],
+    'signal-dark': ['#7FD4FF', '#C9B8FF', '#DCE6FF', '#8EA4E8', '#FFC97A', '#9BEDB6', '#FF9FCB'],
+    'signal-light': ['#1E3BB8', '#6A3FC8', '#1A2550', '#43558F', '#8A4204', '#0A6B40', '#A3245F'],
+  },
+} as const
+
+/** A theme's text colours: Signal themes use their own lists; every other theme uses its base's (light or dark). */
+export function inksFor(t: Theme): ThemeInks {
+  const list = (t.id === 'signal-dark' || t.id === 'signal-light' ? t.id : t.base) as keyof typeof TEXT_COLOURS.signals
+  const extra = [...TEXT_COLOURS.signals[list], ...TEXT_COLOURS.syntax[list]]
+  if (t.id === 'avel-dark' || t.id === 'avel-light') return { ...OWN_INKS[t.id], extra }
+  const v = derive(t)
+  return {
+    background: v['--background'],
+    foreground: v['--foreground'],
+    muted: v['--muted-foreground'],
+    dim: v['--dim'],
+    extra,
+  }
+}

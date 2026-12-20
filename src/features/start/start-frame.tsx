@@ -2,14 +2,13 @@ import type * as React from 'react'
 
 import { AvelMark } from '@/components/brand/avel-mark'
 import { useGlass } from '@/features/glass/use-glass'
-import { useDaypart } from '@/features/themes/daypart'
 import { useTheme } from '@/features/themes/use-theme'
 import { cn } from '@/lib/utils'
 
 import { Backdrop } from './backdrop'
 
 /**
- * The screens before the desk (sign in, home, setup) share this frame: the theme, the glass wallpaper or the backdrop, a
+ * The screens before the desk (sign in, home, setup) share this frame: the theme, the background image or the backdrop, a
  * thin bar with the mark, and a scrolling middle. `actions` go on the right of the bar.
  */
 export function StartFrame({
@@ -23,13 +22,10 @@ export function StartFrame({
 }) {
   useTheme()
   useGlass()
-  useDaypart()
   return (
     <div className="relative isolate flex h-full flex-col">
+      <div className="glass-backdrop" aria-hidden="true" />
       <Backdrop />
-      <div className="glass-backdrop" aria-hidden="true">
-        <div className="sig-drift" />
-      </div>
       <header data-glass-surface="clear" className="flex h-12 shrink-0 items-center gap-2.5 px-4">
         <AvelMark size={22} />
         <span className="font-semibold tracking-tight">AVEL</span>

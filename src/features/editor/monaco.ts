@@ -44,10 +44,16 @@ function syntax() {
 /** Monaco's theme, read from the app's tokens so it follows whichever theme is on. */
 export function defineAvelTheme() {
   const dark = document.documentElement.classList.contains('dark')
-  // On glass the editor is see-through and the frosted panel behind it is the background; the panel's opacity is
-  // solved so code reads at 7:1. The current line and the selection stay solid.
+  // With a background image the editor is see-through: the backdrop's overlay is solved so code reads at 7:1. The
+  // current line, the selection and the indent guides are then the text colour at low alpha, so they fit any image.
   const glass = !!document.documentElement.dataset.glass
   const bg = glass ? '#00000000' : css('--card')
+  /** The text colour as hex with an alpha. */
+  const ink = (alpha: number) =>
+    css('--foreground') +
+    Math.round(alpha * 255)
+      .toString(16)
+      .padStart(2, '0')
   monaco.editor.defineTheme('avel', {
     base: dark ? 'vs-dark' : 'vs',
     inherit: true,
@@ -66,11 +72,11 @@ export function defineAvelTheme() {
       'editor.foreground': css('--foreground'),
       'editorLineNumber.foreground': css('--dim'),
       'editorLineNumber.activeForeground': css('--muted-foreground'),
-      'editor.lineHighlightBackground': css('--accent'),
+      'editor.lineHighlightBackground': glass ? ink(0.08) : css('--accent'),
       'editor.lineHighlightBorder': '#00000000',
-      'editor.selectionBackground': css('--accent'),
+      'editor.selectionBackground': glass ? ink(0.18) : css('--accent'),
       'editorCursor.foreground': css('--foreground'),
-      'editorIndentGuide.background1': css('--line-row'),
+      'editorIndentGuide.background1': glass ? ink(0.1) : css('--line-row'),
       'scrollbarSlider.background': css('--input'),
       'editorOverviewRuler.border': '#00000000',
     },

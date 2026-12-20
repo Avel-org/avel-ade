@@ -22,7 +22,9 @@ it('pre-flight fails while the locked test fails, and hand back waits for it', a
   expect(await screen.findByText(/Pre-flight failed \(not verified\)\. Fix/, {}, { timeout: 3000 })).toBeTruthy()
   expect(screen.getByText(/6 decide at Gate 5 · only the factory runs them/)).toBeTruthy()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Hand back' }))
+  // the top bar's one next step stays Run pre-flight; Hand back is still in the palette
+  expect(screen.queryByRole('button', { name: 'Hand back' })).toBeNull()
+  await command(/Hand back/)
   const sheet = await screen.findByRole('dialog', { name: /Hand back M4/ })
   expect(within(sheet).getByText('3f2c91e on m4-refunds')).toBeTruthy()
   expect((within(sheet).getByRole('button', { name: 'Hand back…' }) as HTMLButtonElement).disabled).toBe(true)
@@ -66,9 +68,9 @@ it('a problem opens the locked test', async () => {
   expect((await screen.findByRole('tab', { name: /window\.spec\.ts/ })).getAttribute('aria-selected')).toBe('true')
 })
 
-it('focus hides everything but the code, and Esc leaves', async () => {
+it('only the code hides every dock, and Esc leaves', async () => {
   await open()
-  fireEvent.click(screen.getByRole('button', { name: /^Focus/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^Only the code/ }))
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Agent' })).toBeNull())
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(await screen.findByRole('region', { name: 'Agent' })).toBeTruthy()
@@ -140,7 +142,7 @@ it('shows the driver’s state in its character, and hops when you ask it someth
 
 it('hand back carries a handover note: the agent’s gaps stay, yours can go, and it locks once confirmed', async () => {
   await open()
-  fireEvent.click(screen.getByRole('button', { name: 'Hand back' }))
+  await command(/Hand back/)
   const sheet = await screen.findByRole('dialog', { name: /Hand back M4/ })
   const notChecked = within(sheet).getByRole('list', { name: 'Not checked' })
   expect(within(notChecked).getAllByRole('listitem')).toHaveLength(3)

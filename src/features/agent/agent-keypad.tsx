@@ -164,7 +164,7 @@ export function AgentKeypad({
               <p className="px-1.5 py-1 text-xs text-muted-foreground">{tuned.name}’s model is set in its own tool.</p>
             )}
             {tuned.models?.length ? (
-              <div className="flex items-center justify-between gap-2 border-t border-line-row px-1.5 pt-2">
+              <div className="flex items-center justify-between gap-2 px-1.5 pt-2">
                 <span id="effort-label" className="tracking-label font-mono text-label text-muted-foreground">
                   EFFORT
                 </span>

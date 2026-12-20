@@ -160,7 +160,7 @@ export function Setup({ missionId, moduleId }: { missionId: string; moduleId: st
               ))}
             </ol>
             {finished ? (
-              <p className="border-t border-line-row pt-3 text-ui text-muted-foreground">
+              <p className="pt-3 text-ui text-muted-foreground">
                 Ready. The demo desk only has M4’s data, so it opens on M4.
               </p>
             ) : null}

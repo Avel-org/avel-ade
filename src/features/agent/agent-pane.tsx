@@ -136,7 +136,7 @@ export function AgentPane({
         <>
           <Tabs value={shown} onValueChange={(v) => setTab(v as typeof tab)} className="min-h-0 flex-1">
             {/* The driver and the advisor share the pane: the advisor's review also lands as a card in the driver's thread. */}
-            <TabsList aria-label="Agents on this module" className="h-10 shrink-0 border-b border-line-row px-1">
+            <TabsList aria-label="Agents on this module" className="h-10 shrink-0 px-1">
               <TabsTrigger value="driver" title={`${roles.driver} · ${viaOf(roles.driver)}`}>
                 <AgentAvatar name={roles.driver} size={16} mood={mood} /> {roles.driver}{' '}
                 <span className="text-xs text-muted-foreground">driver</span>
