@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { inksFor, type Theme, THEMES } from '@/features/themes/themes'
+import { type Theme, THEMES } from '@/features/themes/themes'
 import { blockSamples, hexToRgb, inksOf, meanOf, type RGB, solveBackdrop } from './contrast'
 import {
   GLASS_DEFAULT,
@@ -16,6 +16,7 @@ import {
   wallpaperFile,
 } from './glass'
 import GLASS_TABLE from './glass-table.json'
+import { liftedInks, liftedVars } from './inks'
 
 const KEY = 'avel.ade.glass'
 const IMAGE_KEY = 'avel.ade.backdrop-image'
@@ -26,7 +27,8 @@ export function readGlass(raw: string | null): GlassSettings {
     const v = JSON.parse(raw ?? '{}') as Record<string, unknown>
     if (!v || typeof v !== 'object') return GLASS_DEFAULT
     const known = [...WALLPAPERS.map((w) => w.id), 'own']
-    const strength = typeof v.strength === 'number' && STRENGTH_STEPS.includes(v.strength) ? v.strength : 40
+    const strength =
+      typeof v.strength === 'number' && STRENGTH_STEPS.includes(v.strength) ? v.strength : GLASS_DEFAULT.strength
     return {
       on: typeof v.on === 'boolean' ? v.on : GLASS_DEFAULT.on,
       wallpaper: known.includes(v.wallpaper as string) ? (v.wallpaper as Wallpaper) : GLASS_DEFAULT.wallpaper,
@@ -73,7 +75,7 @@ export function needFor(wallpaper: Wallpaper, theme: Theme, ownSamples: RGB[] | 
   if (wallpaper === 'system') return { tone: 0, scrim: SYSTEM_SCRIM, met: true }
   if (wallpaper === 'own') {
     if (!ownSamples) return null
-    const inks = inksFor(theme)
+    const inks = liftedInks(theme)
     return solveBackdrop(hexToRgb(inks.background), inksOf(inks), ownSamples, TONES[theme.base], MAX_SCRIM)
   }
   return TABLE[wallpaper]?.[theme.id] ?? { tone: 0, scrim: MAX_SCRIM, met: false }
@@ -214,11 +216,15 @@ export function useGlass() {
     }
     const root = document.documentElement
     const on = glass.on && !glassBlocked() && (wallpaper !== 'system' || inDesktopApp())
+    const body = document.body.style
+    for (const [name] of liftedVars(theme)) body.removeProperty(name)
     if (!on) {
       delete root.dataset.glass
       for (const v of VARS) root.style.removeProperty(v)
       return
     }
+    // The quieter text colours, lifted while an image is on (inks.ts). On <body>: the theme sets its own on <html>.
+    for (const [name, value] of liftedVars(theme)) body.setProperty(name, value)
     const tone = TONES[theme.base][look.tone]
     root.dataset.glass = wallpaper === 'system' ? 'system' : 'wallpaper'
     const set = (name: string, value: string | number) => root.style.setProperty(name, String(value))
@@ -230,7 +236,7 @@ export function useGlass() {
     set('--scrim', look.scrim)
     set('--wp-b', tone.b)
     set('--wp-c', tone.c)
-  }, [glass, wallpaper, ownUrl, theme.base, look.tone, look.scrim])
+  }, [glass, wallpaper, ownUrl, theme, look.tone, look.scrim])
 
   const update = useCallback((patch: Partial<GlassSettings>) => setGlass((g) => ({ ...g, ...patch })), [])
 
@@ -254,10 +260,3 @@ export function useGlass() {
 }
 
 export type GlassTools = ReturnType<typeof useGlass>[3]
-
-/** Peek: while held, every panel clears so you see the whole image. */
-export const setPeek = (on: boolean) => {
-  const root = document.documentElement
-  if (on && root.dataset.glass) root.dataset.glassPeek = ''
-  else delete root.dataset.glassPeek
-}

@@ -2,8 +2,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 
 import { FACTORY_CONTRACT } from '@/contract/factory'
-import { AgentAvatar } from '@/components/brand/avatar'
-import { ProviderIcon } from '@/components/brand/provider-icon'
+import { AgentMark } from '@/components/brand/avatar'
 import { Button } from '@/components/ui/button'
 import { CodeView } from '@/features/editor/code-view'
 import { Kbd } from '@/components/ui/kbd'
@@ -20,7 +19,6 @@ import { type SettingsSection, useDesk } from '@/features/desk/desk-context'
 import { AddAgent } from './add-agent'
 import { Appearance } from './appearance'
 import { AgentAccess } from './agent-access'
-import { CharacterBuilder } from './character-builder'
 import { DeviceSection } from './device-section'
 import { Group, Row } from './parts'
 
@@ -113,7 +111,7 @@ export function Settings({
             <TabsTrigger value="file">settings.json</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="appearance" className="overflow-auto p-5">
+          <TabsContent value="appearance" className="overflow-auto p-6">
             <Appearance
               theme={theme}
               onTheme={onTheme}
@@ -124,7 +122,7 @@ export function Settings({
             />
           </TabsContent>
 
-          <TabsContent value="agents" className="space-y-6 overflow-auto p-5">
+          <TabsContent value="agents" className="space-y-6 overflow-auto p-6">
             {adding ? (
               <AddAgent
                 key={adding}
@@ -147,20 +145,9 @@ export function Settings({
                     <Row
                       as="li"
                       key={a.name}
-                      lead={
-                        a.role === 'Set up' ? (
-                          <AgentAvatar size={28} />
-                        ) : (
-                          <CharacterBuilder name={a.name} tool={'tool' in a ? a.tool : undefined} />
-                        )
-                      }
+                      lead={<AgentMark tool={'tool' in a && a.tool ? a.tool : a.name} size={28} />}
                       label={a.name}
-                      hint={
-                        <span className="flex items-center gap-1.5 truncate">
-                          <ProviderIcon tool={'tool' in a && a.tool ? a.tool : a.name} size={12} />
-                          {a.via}
-                        </span>
-                      }
+                      hint={<span className="block truncate">{a.via}</span>}
                     >
                       {a.role === 'Set up' ? (
                         <Button size="sm" onClick={() => setAdding(a.name)}>
@@ -184,11 +171,11 @@ export function Settings({
             )}
           </TabsContent>
 
-          <TabsContent value="device" className="overflow-auto p-5">
+          <TabsContent value="device" className="overflow-auto p-6">
             <DeviceSection />
           </TabsContent>
 
-          <TabsContent value="shortcuts" className="space-y-6 overflow-auto p-5">
+          <TabsContent value="shortcuts" className="space-y-6 overflow-auto p-6">
             {SHORTCUTS.map(({ group, keys }) => (
               <Group key={group} title={group}>
                 {keys.map(([what, combo]) => (

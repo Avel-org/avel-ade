@@ -1,4 +1,3 @@
-import { AvelA } from '@/components/presence'
 import { Skeleton } from '@/components/ui/skeleton'
 import { M4 } from '@/demo/m4'
 
@@ -18,6 +17,14 @@ export function DeskSkeleton({ workspace, agent }: { workspace: boolean; agent: 
           )}
         </div>
       ) : null}
+      {agent ? (
+        <div className="w-[600px] max-w-[55vw] shrink-0 space-y-4 border-r border-line-row p-4">
+          <p className="text-ui text-muted-foreground">Opening {M4.module}…</p>
+          {[90, 76, 84, 0, 60, 70, 0, 82, 58].map((w, i) =>
+            w ? <Skeleton key={i} className="h-3.5" style={{ width: `${w}%` }} /> : <div key={i} className="h-2" />,
+          )}
+        </div>
+      ) : null}
       <div className="min-w-0 flex-1 space-y-2.5 p-4 pt-14">
         {LINES.map((w, i) =>
           w ? (
@@ -30,17 +37,6 @@ export function DeskSkeleton({ workspace, agent }: { workspace: boolean; agent: 
           ),
         )}
       </div>
-      {agent ? (
-        <div className="w-[clamp(300px,26vw,360px)] shrink-0 space-y-4 border-l border-line-row p-3">
-          <div className="flex items-center gap-3">
-            <AvelA state="working" size={52} />
-            <span className="text-ui text-muted-foreground">Opening {M4.module}…</span>
-          </div>
-          {[90, 76, 84, 0, 60, 70].map((w, i) =>
-            w ? <Skeleton key={i} className="h-3.5" style={{ width: `${w}%` }} /> : <div key={i} className="h-2" />,
-          )}
-        </div>
-      ) : null}
     </main>
   )
 }

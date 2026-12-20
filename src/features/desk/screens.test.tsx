@@ -76,17 +76,16 @@ it('runs a command typed in the terminal', async () => {
 
 it('swaps who drives and who advises', async () => {
   await open()
-  fireEvent.click(screen.getByRole('button', { name: 'Driver and advisor' }))
+  fireEvent.click(screen.getByRole('button', { name: /Talking to Iyo/ }))
   const pad = await screen.findByRole('dialog', { name: 'Driver and advisor' })
   fireEvent.click(within(pad).getByRole('radio', { name: /Brennan/ }))
-  const tabs = await screen.findByRole('tablist', { name: 'Agents on this module' })
-  expect(within(tabs).getByRole('tab', { name: /Brennan driver/ })).toBeTruthy()
-  expect(within(tabs).getByRole('tab', { name: /Iyo advisor/ })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: /Talking to Brennan/ })).toBeTruthy()
+  expect(screen.getByRole('listitem', { name: 'Iyo’s review' })).toBeTruthy()
 })
 
 it('takes the advisor’s suggestion, and can undo it', async () => {
   await open()
-  fireEvent.mouseDown(screen.getByRole('tab', { name: /Brennan advisor/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Show review' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Take it' }))
   expect(await screen.findByText('Sent to Iyo.')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Undo' }))

@@ -26,7 +26,10 @@ it('pre-flight fails while the locked test fails, and hand back waits for it', a
   expect(screen.queryByRole('button', { name: 'Hand back' })).toBeNull()
   await command(/Hand back/)
   const sheet = await screen.findByRole('dialog', { name: /Hand back M4/ })
-  expect(within(sheet).getByText('3f2c91e on m4-refunds')).toBeTruthy()
+  // the commit and branch are set in mono inside the row, so match the row's whole text
+  expect(
+    within(sheet).getByText((_, el) => el?.tagName === 'DD' && el.textContent === '3f2c91e on m4-refunds'),
+  ).toBeTruthy()
   expect((within(sheet).getByRole('button', { name: 'Hand back…' }) as HTMLButtonElement).disabled).toBe(true)
 })
 
@@ -58,7 +61,7 @@ it('the file tree opens demo files and says so for the rest', async () => {
   expect(await screen.findByRole('tab', { name: /routes\.ts/ })).toBeTruthy()
   fireEvent.click(within(tree).getByRole('button', { name: 'email' }))
   fireEvent.click(await within(tree).findByRole('button', { name: /send\.ts/ }))
-  expect(await screen.findByText(/send\.ts is outside this demo/)).toBeTruthy()
+  expect(await screen.findByText(/send\.ts isn’t in this demo/)).toBeTruthy()
 })
 
 it('a problem opens the locked test', async () => {
@@ -108,36 +111,15 @@ it('shows only the commands in the palette, and keeps the keys in Settings', asy
   expect(within(sheet).getByText('Go to file')).toBeTruthy()
 })
 
-it('lets you change an agent’s character, and reset it', async () => {
+it('sends from the one input under the stream, and clears it', async () => {
   await open()
-  fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
-  fireEvent.click(
-    within(await screen.findByRole('dialog', { name: 'Commands' })).getByRole('option', { name: /Settings/ }),
-  )
-  const sheet = await screen.findByRole('dialog', { name: 'Settings' })
-  fireEvent.mouseDown(within(sheet).getByRole('tab', { name: 'Coding agents' }))
-  fireEvent.click(await within(sheet).findByRole('button', { name: 'Change Iyo’s character' }))
-  const builder = await screen.findByRole('dialog', { name: 'Iyo’s character' })
-  // Iyo comes as a teal capsule with two eyes and an antenna
-  expect(within(builder).getByRole('radio', { name: 'Capsule' }).getAttribute('aria-checked')).toBe('true')
-  expect(within(builder).getByRole('button', { name: /Reset/ })).toHaveProperty('disabled', true)
-  fireEvent.click(within(builder).getByRole('radio', { name: 'Hex' }))
-  fireEvent.click(within(builder).getByRole('radio', { name: 'Lilac' }))
-  expect(within(builder).getByRole('radio', { name: 'Hex' }).getAttribute('aria-checked')).toBe('true')
-  expect(JSON.parse(localStorage.getItem('avel.ade.characters') ?? '{}').Iyo).toMatchObject({ body: 'hex', colour: 4 })
-  fireEvent.click(within(builder).getByRole('button', { name: /Reset/ }))
-  expect(within(builder).getByRole('radio', { name: 'Capsule' }).getAttribute('aria-checked')).toBe('true')
-})
-
-it('shows the driver’s state in its character, and hops when you ask it something', async () => {
-  await open()
-  const key = screen.getByRole('button', { name: /Talking to Iyo/ })
-  const face = () => key.querySelector('[data-slot="agent-character"]')
-  expect(face()?.getAttribute('data-mood')).toBe('needs') // its suggestion waits on you
-  expect(key.querySelector('.char-hop')).toBeNull()
-  fireEvent.change(screen.getByRole('textbox', { name: 'Ask Iyo about this module' }), { target: { value: 'Why?' } })
-  fireEvent.submit(screen.getByRole('textbox', { name: 'Ask Iyo about this module' }).closest('form')!)
-  expect(key.querySelector('.char-hop')).not.toBeNull()
+  const input = screen.getByRole('textbox', { name: 'Ask Iyo about this module' })
+  expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.change(input, { target: { value: 'Why?' } })
+  fireEvent.submit(input.closest('form')!)
+  expect((input as HTMLTextAreaElement).value).toBe('')
+  // the stream is plain entries: no characters, avatars or lamps on the desk
+  expect(document.querySelector('.agent-char, [data-slot="led-ring"], [data-slot="agent-character"]')).toBeNull()
 })
 
 it('hand back carries a handover note: the agent’s gaps stay, yours can go, and it locks once confirmed', async () => {

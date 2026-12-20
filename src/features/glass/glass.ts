@@ -27,13 +27,21 @@ export const WALLPAPERS: { id: Wallpaper; name: string }[] = [
   { id: 'system', name: 'Windows glass' },
 ]
 
-export const GLASS_DEFAULT: GlassSettings = { on: false, wallpaper: 'dusk-shrine', strength: 40 }
-export const STRENGTH_STEPS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]
+export const GLASS_DEFAULT: GlassSettings = { on: false, wallpaper: 'dusk-shrine', strength: 60 }
+export const STRENGTH_STEPS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90]
 
 /** Past this the image is gone; Solid is the honest choice. */
 export const MAX_SCRIM = 0.97
 /** Behind the desktop's own glass the image can't be measured, so the overlay starts strong. */
 export const SYSTEM_SCRIM = 0.82
+
+/**
+ * Over an image, the quieter text colours move toward the text colour, as Warp's do: secondary text to 85% of the way,
+ * line numbers and dim text to 78%, and the signal and code colours 30% toward white (dark themes) or black (light).
+ * Measured on Dusk Shrine in AVEL dark, that takes the overlay from 0.73 to 0.37, so about twice as much picture
+ * shows, at the same 7:1 and 4.5:1. Solid themes are untouched.
+ */
+export const LIFT = { muted: 0.85, dim: 0.78, colour: 0.7 }
 /** Your own image is downsized to this width before it's kept. */
 export const OWN_IMAGE_WIDTH = 2560
 /** The width your image is measured at. */

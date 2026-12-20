@@ -49,7 +49,7 @@ export function Setup({ missionId, moduleId }: { missionId: string; moduleId: st
 
   if (!mission || !mod || !brief || mod.state !== 'open')
     return (
-      <StartFrame className="grid place-items-center p-6">
+      <StartFrame className="grid place-items-center p-6" back="/">
         <StartCard className="w-[min(440px,100%)] space-y-3">
           <h1 className="text-lg font-semibold">This module isn’t open to take</h1>
           <p className="text-foreground-2">Someone may have taken it, or it was handed back.</p>
@@ -62,8 +62,10 @@ export function Setup({ missionId, moduleId }: { missionId: string; moduleId: st
 
   const working = done >= 0
   const finished = done >= STEPS.length
+  // The demo has one desk's worth of data: M4's.
+  const hasDesk = moduleId === 'M4'
   return (
-    <StartFrame className="p-6">
+    <StartFrame className="p-6" back="/">
       <div className="mx-auto w-[min(640px,100%)] space-y-5">
         <nav aria-label="Breadcrumb" className="text-ui text-muted-foreground">
           <Link to="/" className="hover:text-foreground hover:underline">
@@ -161,19 +163,33 @@ export function Setup({ missionId, moduleId }: { missionId: string; moduleId: st
             </ol>
             {finished ? (
               <p className="pt-3 text-ui text-muted-foreground">
-                Ready. The demo desk only has M4’s data, so it opens on M4.
+                {hasDesk
+                  ? `Ready. ${mod.id} opens on its desk.`
+                  : `Set up. In this demo only M4 has a desk, so ${mod.id} stops here: go back to missions, or open M4.`}
               </p>
             ) : null}
           </StartCard>
         ) : null}
 
         <div className="flex items-center justify-end gap-2">
-          {finished ? (
+          {finished && hasDesk ? (
             <Button variant="primary" asChild>
-              <Link to="/missions/$mission/$module" params={{ mission: 'm-booking', module: 'M4' }}>
+              <Link to="/missions/$mission/$module" params={{ mission: missionId, module: moduleId }}>
                 Open the desk
               </Link>
             </Button>
+          ) : finished ? (
+            // Never drop someone into another module's desk without saying so: both ways out, plainly named.
+            <>
+              <Button variant="ghost" asChild>
+                <Link to="/missions/$mission/$module" params={{ mission: 'm-booking', module: 'M4' }}>
+                  Open M4 instead
+                </Link>
+              </Button>
+              <Button variant="primary" asChild>
+                <Link to="/">Back to missions</Link>
+              </Button>
+            </>
           ) : (
             <>
               <Button variant="ghost" asChild>

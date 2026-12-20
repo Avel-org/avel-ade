@@ -53,8 +53,9 @@ export function TerminalPane() {
     setCmd('')
   }
   return (
-    <div className="flex min-h-full flex-col p-3 font-mono text-ui leading-6">
-      <pre className="font-mono">
+    <div className="flex min-h-full flex-col px-4 py-3 font-mono text-ui leading-[1.7]">
+      {/* long lines wrap, so nothing runs under the fault rail at the edge */}
+      <pre className="font-mono break-words whitespace-pre-wrap">
         {lines.map((l, i) => (
           <div key={i + l.text} className={cn('relative pr-6', tone[l.tone])}>
             {l.text}
@@ -89,7 +90,7 @@ export function TerminalPane() {
           onChange={(e) => setCmd(e.target.value)}
           autoComplete="off"
           spellCheck={false}
-          placeholder="Type a command, e.g. git status"
+          placeholder="Run a command, like git status"
           className="min-w-0 flex-1 bg-transparent caret-term-foreground outline-none placeholder:text-term-dim"
         />
       </form>
@@ -149,7 +150,7 @@ function Annunciator() {
 export function ProblemsPane() {
   const { fixed, openFile } = useDesk()
   return (
-    <div className="space-y-3 p-3">
+    <div className="space-y-3 px-4 py-3">
       <Annunciator />
       {fixed ? (
         <p className="text-muted-foreground">No problems.</p>
@@ -175,11 +176,11 @@ export function ProblemsPane() {
 export function TestsPane() {
   const { fixed } = useDesk()
   return (
-    <div className="space-y-3 p-3">
+    <div className="space-y-3 px-4 py-3">
       <p className="flex items-center gap-2 text-xs text-muted-foreground">
         <Lock aria-hidden="true" className="size-3.5" /> Locked: these tests can’t be changed here, by you or the agent.
       </p>
-      <ul className="space-y-1.5">
+      <ul className="space-y-2">
         {M4.tests.map((t) => {
           const pass = t.pass || fixed
           return (
@@ -251,7 +252,7 @@ export function PreflightPane() {
       </Alert>
     )
   return (
-    <div className="space-y-3 p-3">
+    <div className="space-y-3 px-4 py-3">
       <div className="flex items-center gap-3">
         <output className="flex-1">{result}</output>
         {preflight.state === 'done' && preflight.passed ? (
@@ -263,7 +264,7 @@ export function PreflightPane() {
           {preflight.state === 'idle' ? 'Run pre-flight' : 'Run again'}
         </Button>
       </div>
-      <ul className="space-y-1.5">
+      <ul className="space-y-2">
         {preflight.checks.map((c) => (
           <li key={c.id} className="flex items-start gap-2 leading-5">
             <span className="mt-0.5">{mark[c.state]}</span>
@@ -277,7 +278,7 @@ export function PreflightPane() {
           the factory turning it off, and the row goes. */}
       {M4.holdouts.budget > 0 ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-2.5 text-xs">
-          <span className="min-w-0 flex-1 text-muted-foreground" aria-live="polite">
+          <span className="min-w-0 flex-1 text-pretty text-muted-foreground" aria-live="polite">
             {advisory.state === 'running'
               ? 'The factory is running the advisory hidden tests…'
               : advisory.state === 'pass'
@@ -307,19 +308,19 @@ export function PreflightPane() {
 
 export function LogPane() {
   return (
-    <div className="p-3">
+    <div className="px-4 py-3">
       <p className="mb-2 text-xs text-muted-foreground">
-        {M4.logEvents.toLocaleString('en-US')} events, newest first · head {M4.logHead} · append-only, sent whole on
-        hand back
+        <span className="tabular-nums">{M4.logEvents.toLocaleString('en-US')}</span> events · newest first · head{' '}
+        <span className="font-mono">{M4.logHead}</span> · append-only, sent in full at hand back
       </p>
       <Table>
         <tbody>
           {M4.log.map((r) => (
             <tr key={r.seq} className="align-top">
-              <td className="py-1.5 pr-3 font-mono text-xs text-muted-foreground tabular-nums">{r.seq}</td>
-              <td className="py-1.5 pr-3 font-mono text-xs text-muted-foreground tabular-nums">{r.at}</td>
-              <td className="py-1.5 pr-3 font-medium">{r.kind}</td>
-              <td className="py-1.5 text-foreground-2">{r.text}</td>
+              <td className="py-2 pr-4 font-mono text-xs text-muted-foreground tabular-nums">{r.seq}</td>
+              <td className="py-2 pr-4 font-mono text-xs text-muted-foreground tabular-nums">{r.at}</td>
+              <td className="py-2 pr-4 font-medium">{r.kind}</td>
+              <td className="py-2 text-foreground-2">{r.text}</td>
             </tr>
           ))}
         </tbody>

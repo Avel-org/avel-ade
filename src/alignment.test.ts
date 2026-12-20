@@ -43,14 +43,13 @@ it('writes factory shapes only in the contract folder', () => {
 // only in these files, each with its reason.
 const VERIFIED: Record<string, string> = {
   './components/presence.tsx': 'the verified state, shown only for a checked receipt',
-  './components/brand/agent-character.tsx': 'a checked receipt reads as done',
   './features/handback/ticket.tsx': 'the receipt itself',
   './features/handback/proof.ts': 'checking a receipt',
   './features/handback/hand-back.tsx': 'says only the receipt makes work verified',
   './features/handback/preflight.ts': 'says pre-flight never means verified',
   './features/handback/demo-factory.ts': 'the demo factory, which signs',
   './features/editor/output-panes.tsx': 'says only the receipt makes it verified',
-  './features/desk/status-bar.tsx': 'says verified only by a factory receipt',
+  './features/agent/stream.tsx': 'says only the factory’s rerun makes a result verified (the local tag)',
   './features/agent/advisor.tsx': 'says the factory decides what is verified',
 }
 

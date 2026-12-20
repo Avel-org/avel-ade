@@ -4,17 +4,18 @@ Status: **Proposed.** Written 2026-12-19. Working copy: [the Claude Doc](https:/
 
 ## Summary
 
-Every module gets one plan, and the three modes only change who does each step. That single change lifts all three modes; the rest is a short list of fixes per mode, not new agent features.
+Every module gets one plan, and the two modes only change who does each step. Both are you and one agent: in Pair the agent proposes and you decide each change; in Agent drives it works the plan and stops for your decisions. That single plan lifts both modes; the rest is a short list of fixes per mode, not new agent features.
+
+**Solo was removed (Dec 19).** It was "you type, the agent watches". Typing code by hand isn't the standard this product is built for, and anyone who wants to can still edit a file. Its good ideas (Unstuck) moved to Pair.
 
 | Mode         | Who writes the code            | Grade now | Target | Biggest gap today                           |
 | ------------ | ------------------------------ | --------- | ------ | ------------------------------------------- |
-| Solo         | You, with the agent guiding    | D         | A      | The agent does nothing visible; no plan     |
 | Pair         | The agent proposes, you accept | B−        | A      | Suggestions aren't tied to a step or a test |
 | Agent drives | The agent, within limits       | B+        | A      | The plan starts without your approval       |
 
 The factory sends everything a module needs (spec, owned and protected files, tests, rules, library), so no mode has to hunt for context.
 
-**What all three modes share:** agents only change the module's owned files; protected files are read-only; agents can't reach the factory; everything goes in the log; only the person runs the final pre-flight and hands back.
+**What both modes share:** agents only change the module's owned files; protected files are read-only; agents can't reach the factory; everything goes in the log; only the person runs the final pre-flight and hands back.
 
 ## The shared plan
 
@@ -29,20 +30,6 @@ The plan belongs to the module, not to a mode. Today only Agent drives has one, 
 
 The plan's progress can feed the handover note: green steps are what was checked; steps with no test are what wasn't.
 
-## Solo: you write it, the agent guides
-
-**Grade now: D.** Solo is "agent off". The pill says the agent is watching, but nothing it sees reaches you.
-
-- **Guide panel.** For the current plan step, the agent shows the code beside the editor, read-only. You pick how much: a hint, an outline or the full code. You type it or paste it.
-- **Unstuck, two ways.** When a test fails or you're stuck:
-  - _Show me where_: it jumps to the file and line causing it, with one sentence on why.
-  - _Show me the fix_: it puts the solution in the guide panel.
-- **The plan as your checklist.** Steps tick as their tests go green.
-- **The agent never edits files.** Everything goes through your hands.
-- **No credit tracking.** Pasting from the guide is just pasting; the receipt records the module's mode, not who typed each line.
-
-**Pitch:** "Write it yourself. Never get stuck."
-
 ## Pair: the agent proposes, you decide
 
 **Grade now: B−.** The suggestion bar, old/new toggle, Accept and Reject, and the advisor's review work. Each suggestion arrives without context, and the next one is a surprise.
@@ -51,7 +38,10 @@ The plan's progress can feed the handover note: green steps are what was checked
 - **Edit before accept.**
 - **A visible queue.** "2 more for this step."
 - **Tests rerun on accept,** with the result on the bar.
-- **Nothing reaches disk without your yes.** You can still type at any time.
+- **Unstuck, two ways** (moved from Solo). When a test fails or you're stuck:
+  - _Show me where_: it jumps to the file and line causing it, with one sentence on why.
+  - _Show me the fix_: it arrives as a suggestion, like any other.
+- **Nothing reaches disk without your yes.** You can still edit a file yourself at any time.
 
 **Pitch:** "Every line is your call."
 
@@ -68,7 +58,7 @@ The plan's progress can feed the handover note: green steps are what was checked
 
 **Pitch:** "Hand it off. You're only called for what matters."
 
-**Switching rules:** going to Solo pauses the agent; going to Agent drives starts by showing the plan; every switch is logged (the lease records the mode).
+**Switching rules:** Take over (or choosing Pair) stops the agent driving and hands each change back to you; going to Agent drives starts by showing the plan; every switch is logged (the lease records the mode).
 
 ## Multi-agent: one module per agent
 
@@ -83,7 +73,7 @@ The plan's progress can feed the handover note: green steps are what was checked
 ## Build order
 
 1. The shared plan.
-2. Solo's guide panel and Unstuck.
+2. Unstuck in Pair.
 3. Agent drives: plan approval, changes grouped by step, advisor checks per step, step budgets.
 4. Pair: step and test on each suggestion, edit before accept, the queue, tests rerun on accept.
 5. Fleet view and desktop notifications.

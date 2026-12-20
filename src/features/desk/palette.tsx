@@ -8,16 +8,15 @@ import {
   File,
   Lock,
   Bot,
-  PanelRight,
+  BotMessageSquare,
   Users,
-  PanelBottom,
-  PanelLeft,
+  SquareTerminal,
+  FolderTree,
   Palette as PaletteIcon,
   Play,
-  Scan,
+  Maximize2,
   Send,
   Settings,
-  UserRound,
 } from 'lucide-react'
 import { useEffect } from 'react'
 
@@ -32,14 +31,14 @@ import {
   CommandSeparator,
 } from '@/components/ui/command'
 import { FILES } from '@/demo/files'
-import { MODES } from '@/demo/m4'
+import { MODES, type Mode } from '@/demo/m4'
 import { DESK_STATES } from '@/demo/states'
 import { setSignedIn } from '@/features/start/device'
 import { THEMES, type ThemeChoice } from '@/features/themes/themes'
 
 import { useDesk } from './desk-context'
 
-const MODE_ICON = { solo: UserRound, pair: Users, agent: Bot } as const
+const MODE_ICON = { pair: Users, agent: Bot } satisfies Record<Mode, unknown>
 
 /**
  * Ctrl+K: every command on the desk. Ctrl+P: go to a file. Each command does exactly what its button does. The
@@ -137,16 +136,16 @@ export function Palette({
               <CommandSeparator />
               <CommandGroup>
                 <CommandItem value="toggle workspace" onSelect={run(() => onToggle('workspace'))}>
-                  <PanelLeft /> Workspace
+                  <FolderTree /> Workspace
                 </CommandItem>
                 <CommandItem value="toggle output panel" onSelect={run(() => onToggle('output'))}>
-                  <PanelBottom /> Output panel
+                  <SquareTerminal /> Output panel
                 </CommandItem>
-                <CommandItem value="toggle agent pane" onSelect={run(() => onToggle('agent'))}>
-                  <PanelRight /> Agent pane
+                <CommandItem value="toggle agent stream" onSelect={run(() => onToggle('agent'))}>
+                  <BotMessageSquare /> Agent
                 </CommandItem>
                 <CommandItem value="only the code focus" onSelect={run(desk.toggleFocus)}>
-                  <Scan /> Only the code
+                  <Maximize2 /> Only the code
                 </CommandItem>
                 <CommandItem value="background image on off" onSelect={run(onGlass)}>
                   <PaletteIcon /> Background image on or off

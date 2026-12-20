@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
-import { AgentAvatar, PersonAvatar } from '@/components/brand/avatar'
+import { AgentMark, PersonAvatar } from '@/components/brand/avatar'
 import { Lcd, Led } from '@/components/instruments'
 import { Button } from '@/components/ui/button'
 import { Keycap } from '@/components/ui/kbd'
@@ -77,9 +77,7 @@ function People({ people }: { people: ModuleCard['people'] }) {
     <span className="flex items-center -space-x-1" title={people.map((p) => p.name).join(', ')}>
       {people.map((p) =>
         p.agent ? (
-          <span key={p.name} className="rounded-full ring-2 ring-card">
-            <AgentAvatar name={p.agent} size={24} tool={toolOf(p.agent)} />
-          </span>
+          <AgentMark key={p.name} tool={toolOf(p.agent)} size={24} className="ring-2 ring-card" />
         ) : (
           <PersonAvatar key={p.name} initials={p.initials ?? '?'} className="size-6 text-label ring-2 ring-card" />
         ),
@@ -101,7 +99,7 @@ export function ModuleRow({ mission, m }: { mission: Mission; m: ModuleCard }) {
         scope="row"
         aria-labelledby={`${m.id}-name`}
         className={cn(
-          'py-3 pr-4 pl-5 text-left font-normal transition-shadow',
+          'py-3.5 pr-4 pl-5 text-left font-normal transition-shadow',
           open &&
             'group-focus-within:shadow-[inset_2px_0_0_var(--foreground)] group-hover:shadow-[inset_2px_0_0_var(--foreground)]',
         )}
@@ -123,24 +121,24 @@ export function ModuleRow({ mission, m }: { mission: Mission; m: ModuleCard }) {
           </span>
         </span>
       </th>
-      <td className="py-3 pr-4">
+      <td className="py-3.5 pr-4">
         <TestBar {...m.tests} />
       </td>
-      <td className="py-3 pr-4 max-lg:hidden">
+      <td className="py-3.5 pr-4 max-lg:hidden">
         <People people={m.people} />
       </td>
-      <td className="py-3 pr-4 text-xs text-muted-foreground tabular-nums max-lg:hidden">
+      <td className="py-3.5 pr-4 text-xs text-muted-foreground tabular-nums max-lg:hidden">
         <time dateTime={m.updatedAt} title={new Date(m.updatedAt).toLocaleString('en-US', FULL)}>
           {m.updated}
         </time>
       </td>
-      <td className="py-3 pr-4">
+      <td className="py-3.5 pr-4">
         <span className="tracking-label flex items-center gap-1.5 font-mono text-label whitespace-nowrap uppercase">
           <Led state={s.lamp} className="size-2" />
           {s.text}
         </span>
       </td>
-      <td className="py-3 pr-5 text-right">
+      <td className="py-3.5 pr-5 text-right">
         {m.state === 'yours' ? (
           <Button size="sm" variant="primary" asChild>
             <Link to="/missions/$mission/$module" params={{ mission: mission.id, module: m.id }}>

@@ -16,21 +16,18 @@ async function open(url?: string) {
   await screen.findByRole('region', { name: 'Editor' })
 }
 
-it('shows what the driver is doing in the presence pill, in words', async () => {
+it('says what the driver is doing in one quiet line under the stream, in words', async () => {
   await open('/missions/m-booking/M4?mode=agent')
-  const pill = (await screen.findAllByText('Waiting on you · 1 decision'))[0]
-  expect(pill.closest('output')).toBeTruthy() // a status region, read out once
-  expect(document.querySelector('[data-slot="avel-a"][data-state="needs"]')).toBeTruthy()
-  expect(document.querySelector('[data-slot="led-ring"][data-state="needs"]')).toBeTruthy()
+  const line = (await screen.findAllByText(/Waiting on you · 1 decision/)).find((e) => e.closest('output'))
+  expect(line).toBeTruthy() // a status region, read out when it changes
 })
 
-it('lights the YOU lamp and lists what needs you, by scope', async () => {
+it('shows what needs you as a chip under the input, and lists it by scope', async () => {
   await open()
-  const lamp = screen.getByRole('button', { name: /^YOU\s*2\s*waiting on you$/ })
-  fireEvent.click(lamp)
+  fireEvent.click(screen.getByRole('button', { name: '2 need you' }))
   const drawer = await screen.findByRole('dialog', { name: 'Needs you' })
-  expect(within(drawer).getByText('Iyo’s 2-line suggestion')).toBeTruthy()
-  expect(within(drawer).getByText(/Iyo tried to edit/)).toBeTruthy()
+  expect(within(drawer).getByText('Iyo’s suggestion in window.ts')).toBeTruthy()
+  expect(within(drawer).getByText(/Iyo tried to change/)).toBeTruthy()
   // Closed, for the whole mission: the modules handed back, with their receipts.
   fireEvent.click(within(drawer).getByRole('radio', { name: 'This mission' }))
   fireEvent.mouseDown(within(drawer).getByRole('tab', { name: /Closed/ }))
@@ -49,7 +46,7 @@ it('picks a model for the driver from the keypad', async () => {
 
 it('keeps the advisor from being the driver', async () => {
   await open()
-  fireEvent.click(screen.getByRole('button', { name: 'Driver and advisor' }))
+  fireEvent.click(screen.getByRole('button', { name: /Talking to Iyo/ }))
   const pad = await screen.findByRole('dialog', { name: 'Driver and advisor' })
   fireEvent.click(within(pad).getByRole('radio', { name: /Advisor/ }))
   expect((within(pad).getByRole('radio', { name: /Iyo/ }) as HTMLInputElement).disabled).toBe(true)
@@ -68,7 +65,11 @@ it('shows the test panel and sets Motion in Settings › Appearance', async () =
   expect(localStorage.getItem('avel.ade.motion')).toBe('still')
   fireEvent.click(within(sheet).getByRole('radio', { name: 'Image' }))
   expect(document.documentElement.dataset.glass).toBe('wallpaper')
-  expect(Number(document.documentElement.style.getPropertyValue('--scrim'))).toBeGreaterThan(0.5)
+  // About half the picture shows at the default strength, and the quieter colours are lifted on <body> while it's on.
+  const scrim = Number(document.documentElement.style.getPropertyValue('--scrim'))
+  expect(scrim).toBeGreaterThanOrEqual(0.37)
+  expect(scrim).toBeLessThan(0.5)
+  expect(document.body.style.getPropertyValue('--dim')).toMatch(/^#[0-9A-F]{6}$/)
   expect(within(sheet).getByRole('button', { name: /Fit the theme/ })).toBeTruthy()
   fireEvent.click(within(sheet).getByRole('radio', { name: 'Solid' }))
   expect(document.documentElement.dataset.glass).toBeUndefined()

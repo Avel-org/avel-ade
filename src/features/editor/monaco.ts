@@ -20,7 +20,8 @@ loader.config({ monaco })
 // The demo files import modules that aren't in the demo, so the editor shows code without red squiggles.
 monaco.typescript.typescriptDefaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: false })
 
-const css = (name: string) => longHex(getComputedStyle(document.documentElement).getPropertyValue(name))
+// Read from <body>: over an image, the lifted text colours are set there (glass/inks.ts), and body sees the theme's too.
+const css = (name: string) => longHex(getComputedStyle(document.body).getPropertyValue(name))
 
 /** A theme's own code colours (`--syn-*`), where it sets them; otherwise Monaco's. All at least 4.5:1. */
 function syntax() {
@@ -39,6 +40,23 @@ function syntax() {
     const color = css(name)
     return color ? [{ token, foreground: color.replace('#', '') }] : []
   })
+}
+
+/** Hover, find and completion boxes in the app's popover colours; left to Monaco when a theme mixes them (glass). */
+function widgets(): Record<string, string> {
+  const hex = (name: string) => {
+    const v = css(name)
+    return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v) ? v : null
+  }
+  const bg = hex('--popover')
+  const line = hex('--line-row')
+  if (!bg || !line) return {}
+  return Object.fromEntries(
+    ['editorWidget', 'editorHoverWidget', 'editorSuggestWidget'].flatMap((w) => [
+      [`${w}.background`, bg],
+      [`${w}.border`, line],
+    ]),
+  )
 }
 
 /** Monaco's theme, read from the app's tokens so it follows whichever theme is on. */
@@ -77,8 +95,17 @@ export function defineAvelTheme() {
       'editor.selectionBackground': glass ? ink(0.18) : css('--accent'),
       'editorCursor.foreground': css('--foreground'),
       'editorIndentGuide.background1': glass ? ink(0.1) : css('--line-row'),
-      'scrollbarSlider.background': css('--input'),
+      'scrollbarSlider.background': ink(0.12),
+      'scrollbarSlider.hoverBackground': ink(0.2),
+      'scrollbarSlider.activeBackground': ink(0.28),
+      'scrollbar.shadow': '#00000000',
       'editorOverviewRuler.border': '#00000000',
+      'editorBracketMatch.background': '#00000000',
+      'editorBracketMatch.border': ink(0.3),
+      'editorWhitespace.foreground': ink(0.15),
+      // Monaco's own pop-ups (hover, find, completions) in the app's popover surface, where it's a plain colour
+      ...widgets(),
+      'editorSuggestWidget.selectedBackground': ink(0.08),
     },
   })
   monaco.editor.setTheme('avel')

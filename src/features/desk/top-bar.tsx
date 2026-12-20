@@ -1,26 +1,23 @@
 import { Link } from '@tanstack/react-router'
-import { PanelBottom, PanelLeft, Scan, Search } from 'lucide-react'
+import { BotMessageSquare, ChevronRight, FolderTree, Maximize2, Search, SquareTerminal } from 'lucide-react'
 
-import { moodOf } from '@/components/brand/agent-character'
-import { AgentAvatar } from '@/components/brand/avatar'
-import { AvelA, LedRing, type PresenceState } from '@/components/presence'
+import { AvelA, type PresenceState } from '@/components/presence'
 import { Beam } from '@/components/beam'
+import { NavBack } from '@/components/nav-back'
 import { Button } from '@/components/ui/button'
 import { Kbd, KbdGroup } from '@/components/ui/kbd'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { MODES, type Mode, M4 } from '@/demo/m4'
+import { type Mode, M4 } from '@/demo/m4'
 
+import { BranchTag, ChecksChip, NeedsChip } from './desk-chips'
 import { useDesk } from './desk-context'
 
 /**
- * The title bar, after Warp's: where you are on the left (the A for Missions, then the breadcrumb), who drives in the
- * middle, and on the right search, the docks and one next-step key. The docks are four quiet toggles (Workspace,
- * Output, Agent, Only the code); the next step is Run pre-flight until it passes, then Hand back. Everything else is in
- * the palette (Ctrl+K).
+ * The title bar, as Warp's: back and where you are on the left, search in the middle, and on the right the panels as
+ * one set of toggles (each its own shape: files, agent, terminal, full screen) and one key for the next step (Run
+ * pre-flight, then Hand back once it passes). Who drives lives under the input.
  */
 export function TopBar({
   mode,
-  onMode,
   workspaceOpen,
   onWorkspace,
   outputOpen,
@@ -31,10 +28,10 @@ export function TopBar({
   paused,
   onPause,
   onTakeOver,
-  presence,
+  needs,
+  presence = 'idle',
 }: {
   mode: Mode
-  onMode: (m: Mode) => void
   workspaceOpen: boolean
   onWorkspace: () => void
   outputOpen: boolean
@@ -46,126 +43,120 @@ export function TopBar({
   paused: boolean
   onPause: () => void
   onTakeOver: () => void
-  /** the driver's state, shown as the LED ring round its avatar on the Agent key */
-  presence: PresenceState
+  /** how many things wait on you */
+  needs: number
+  /** the driver's state: the A moves with it (working, paused, waiting on you) */
+  presence?: PresenceState
 }) {
-  const { focus, toggleFocus, openPalette, runPreflight, openSheet, preflight, roles } = useDesk()
+  const { focus, toggleFocus, openPalette, runPreflight, openSheet, preflight } = useDesk()
+  const icon = (label: string, pressed: boolean, onClick: () => void, Icon: typeof Search) => (
+    <Button
+      variant="ghost"
+      size="icon-xs"
+      aria-label={label}
+      title={label}
+      aria-pressed={pressed}
+      onClick={onClick}
+      className="text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:bg-key aria-pressed:text-foreground aria-pressed:shadow-key [&_svg]:size-3.5"
+    >
+      <Icon />
+    </Button>
+  )
   return (
     <header
-      data-glass-surface="clear"
       data-bar="title"
+      data-glass-surface="clear"
       aria-label="Top bar"
-      className="flex h-12 shrink-0 items-center gap-3 px-3"
+      className="grid h-11 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 px-3"
     >
-      <Link
-        to="/"
-        aria-label="Missions"
-        title="Missions"
-        className="shrink-0 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-      >
-        {/* AVEL's A is also the desk's status light: assembled, working, a gap when something needs you */}
-        <AvelA state={presence} size={28} plate={false} />
-      </Link>
-      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5">
-        <Link to="/" className="truncate text-muted-foreground hover:text-foreground hover:underline max-lg:hidden">
-          {M4.project}
+      <div className="flex min-w-0 items-center gap-1.5">
+        <Link
+          to="/"
+          aria-label="Missions"
+          title="Missions"
+          className="grid size-7 shrink-0 place-items-center rounded-md outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          <AvelA state={presence} size={18} plate={false} />
         </Link>
-        <span aria-hidden="true" className="text-dim max-lg:hidden">
-          ›
-        </span>
-        <span className="truncate font-semibold">{M4.module}</span>
-      </nav>
-
-      <div className="flex shrink-0 grow justify-center">
-        <ToggleGroup type="single" value={mode} onValueChange={(v) => v && onMode(v as Mode)} aria-label="Who drives">
-          {MODES.map((m) => (
-            <ToggleGroupItem key={m.id} value={m.id}>
-              {m.label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <NavBack />
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 pl-1 text-ui">
+          <Link
+            to="/"
+            className="truncate rounded-sm text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 max-lg:hidden"
+          >
+            {M4.project}
+          </Link>
+          <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-dim max-lg:hidden" />
+          <span aria-current="page" className="truncate font-medium">
+            {M4.module}
+          </span>
+          <BranchTag className="ml-1.5 max-xl:hidden" />
+        </nav>
       </div>
 
-      <Button variant="ghost" onClick={() => openPalette('commands')}>
+      {/* Search in the middle of the bar, as Warp has it. Named with its keys, so voice control can say them. */}
+      <Button
+        variant="ghost"
+        onClick={() => openPalette('commands')}
+        className="h-8 w-[min(460px,38vw)] justify-start gap-2 rounded-lg bg-well px-3 font-normal text-muted-foreground shadow-[inset_0_0_0_1px_var(--line-row)] hover:text-foreground"
+      >
         <Search />
-        {/* named "Search and commands Ctrl K": the keys you see are part of the name, so voice control can say them */}
-        <span className="sr-only">Search and commands</span>
-        <KbdGroup className="max-xl:hidden">
+        <span className="flex-1 truncate text-left text-ui">Search files and commands</span>
+        <KbdGroup className="max-lg:hidden">
           <Kbd>Ctrl</Kbd>
           <Kbd>K</Kbd>
         </KbdGroup>
       </Button>
-      {/* The docks: each key shows whether its dock is open. */}
-      <div className="flex items-center gap-0.5">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Workspace (Ctrl+B)"
-          title="Workspace (Ctrl+B)"
-          aria-pressed={workspaceOpen}
-          onClick={onWorkspace}
+
+      <div className="flex min-w-0 items-center justify-end gap-3">
+        <div
+          role="group"
+          aria-label="Panels"
+          className="flex items-center gap-0.5 rounded-md bg-well p-0.5 shadow-inset"
         >
-          <PanelLeft />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Output panel (Ctrl+J)"
-          title="Output panel (Ctrl+J)"
-          aria-pressed={outputOpen}
-          onClick={onOutput}
-        >
-          <PanelBottom />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Agent (Ctrl+Alt+B)"
-          title="Agent (Ctrl+Alt+B)"
-          aria-pressed={agentOpen}
-          onClick={onAgent}
-        >
-          <LedRing state={presence} size={24}>
-            <AgentAvatar name={roles.driver} size={13} mood={moodOf(presence)} />
-          </LedRing>
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Only the code (Ctrl+\)"
-          title="Only the code (Ctrl+\). Esc leaves."
-          aria-pressed={focus}
-          onClick={toggleFocus}
-        >
-          <Scan />
-        </Button>
+          {icon('Workspace (Ctrl+B)', workspaceOpen, onWorkspace, FolderTree)}
+          {icon('Agent (Ctrl+Alt+B)', agentOpen, onAgent, BotMessageSquare)}
+          {icon('Output panel (Ctrl+J)', outputOpen, onOutput, SquareTerminal)}
+          <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-line-row" />
+          {icon('Only the code (Ctrl+\\)', focus, toggleFocus, Maximize2)}
+        </div>
+        {/* what's true now: the local checks and what waits on you, beside the next step */}
+        <div className="flex items-center gap-1">
+          <ChecksChip />
+          <NeedsChip needs={needs} />
+        </div>
+        {mode === 'agent' ? (
+          <>
+            <Button size="sm" aria-pressed={paused} onClick={onPause}>
+              {paused ? 'Resume' : 'Pause'}
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={onTakeOver}
+              title="Stop the agent driving: you decide each change, in Pair"
+            >
+              Take over
+            </Button>
+          </>
+        ) : preflight.passed ? (
+          <Button size="sm" variant={suggestionOpen ? 'default' : 'primary'} onClick={() => openSheet('handback')}>
+            Hand back
+          </Button>
+        ) : (
+          <Beam state={preflight.state === 'running' ? 'working' : 'idle'} className="inline-block rounded-md">
+            <Button
+              size="sm"
+              variant={suggestionOpen ? 'default' : 'primary'}
+              onClick={runPreflight}
+              loading={preflight.state === 'running'}
+              title="Hand back comes next, once pre-flight passes. Ctrl+K opens it any time."
+            >
+              {preflight.state === 'running' ? 'Running…' : 'Run pre-flight'}
+            </Button>
+          </Beam>
+        )}
       </div>
-      {/* One next-step key. */}
-      {mode === 'agent' ? (
-        <>
-          <Button aria-pressed={paused} onClick={onPause}>
-            {paused ? 'Resume' : 'Pause'}
-          </Button>
-          <Button variant="primary" onClick={onTakeOver} title="Stop the agent and drive yourself (Solo)">
-            Take over
-          </Button>
-        </>
-      ) : preflight.passed ? (
-        <Button variant={suggestionOpen ? 'default' : 'primary'} onClick={() => openSheet('handback')}>
-          Hand back
-        </Button>
-      ) : (
-        <Beam state={preflight.state === 'running' ? 'working' : 'idle'} className="inline-block rounded-md">
-          <Button
-            variant={suggestionOpen ? 'default' : 'primary'}
-            onClick={runPreflight}
-            loading={preflight.state === 'running'}
-            title="Hand back comes next, once pre-flight passes. Ctrl+K opens it any time."
-          >
-            {preflight.state === 'running' ? 'Running…' : 'Run pre-flight'}
-          </Button>
-        </Beam>
-      )}
     </header>
   )
 }

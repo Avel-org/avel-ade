@@ -1,3 +1,4 @@
+import { Check, Circle, CircleAlert, CircleDot } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -9,25 +10,19 @@ import { ConfirmOneWay } from './confirm-one-way'
 
 const said: Record<StepState, string> = { done: 'done', live: 'running', waiting: 'waiting on you', next: 'next' }
 
-/** A small toggle switch per checkpoint: off until the agent finishes it. Its state is in the words beside it too. */
-function Switch({ state }: { state: StepState }) {
+/** One mark per checkpoint, as a plain icon: its state is also in the words beside it. */
+function Mark({ state }: { state: StepState }) {
+  const Icon = state === 'done' ? Check : state === 'live' ? CircleDot : state === 'waiting' ? CircleAlert : Circle
   return (
-    <span
+    <Icon
       aria-hidden="true"
       className={cn(
-        'relative mt-0.5 inline-block h-4 w-7 shrink-0 rounded-full shadow-inset transition-colors',
-        state === 'done' ? 'bg-ok/70' : 'bg-well',
-        state === 'waiting' && 'ring-[1.5px] ring-needs',
+        'mt-0.5 size-4 shrink-0',
+        state === 'done' && 'text-ok-foreground',
+        state === 'waiting' && 'text-needs-foreground',
+        (state === 'live' || state === 'next') && 'text-muted-foreground',
       )}
-    >
-      <i
-        className={cn(
-          'absolute top-0.5 size-3 rounded-full bg-slider shadow-key transition-transform',
-          // Running, the switch sits half-thrown: in progress, said without a pulse.
-          state === 'done' ? 'translate-x-3.5' : state === 'live' ? 'translate-x-2' : 'translate-x-0.5',
-        )}
-      />
-    </span>
+    />
   )
 }
 
@@ -41,7 +36,7 @@ export function AgentPlan({ run, onDecide }: { run: AgentRun; onDecide: (c: Choi
   const [confirming, setConfirming] = useState(false)
   return (
     <section aria-labelledby="plan-h" className="space-y-3">
-      <h3 id="plan-h" className="flex items-baseline justify-between text-sm font-semibold">
+      <h3 id="plan-h" className="flex items-baseline justify-between text-ui font-medium">
         Plan
         <span className="text-xs font-normal text-muted-foreground">
           {run.finished ? 'all 4 done · ready for pre-flight' : `${done} of ${M4.plan.length} done`}
@@ -53,7 +48,7 @@ export function AgentPlan({ run, onDecide }: { run: AgentRun; onDecide: (c: Choi
           const st = run.steps[i]
           return (
             <li key={step.label} className="flex gap-3 text-ui leading-5">
-              <Switch state={st} />
+              <Mark state={st} />
               <span className="min-w-0 flex-1">
                 <span className={cn('block', st === 'next' && 'text-muted-foreground')}>
                   {i + 1}. {step.label}

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 
-import { AgentAvatar } from '@/components/brand/avatar'
 import { Led } from '@/components/instruments'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -61,11 +60,7 @@ export function AddAgent({
     >
       <h3 className="font-semibold">{preset === 'Any ACP agent' ? 'Add a coding agent' : `Set up ${preset}`}</h3>
       <Field id="agent-name" label="Name">
-        {/* Its character comes with its name, and changes as you type; pick another in the list once it's added. */}
-        <div className="flex items-center gap-3">
-          <Input id="agent-name" value={name} onChange={(e) => edit(setName)(e.target.value)} placeholder="e.g. Ana" />
-          <AgentAvatar name={name.trim() || undefined} size={36} />
-        </div>
+        <Input id="agent-name" value={name} onChange={(e) => edit(setName)(e.target.value)} placeholder="e.g. Ana" />
       </Field>
       <Field id="agent-harness" label="How AVEL talks to it" hint={hint}>
         <Select value={harness} onValueChange={(v) => edit(setHarness)(v as Harness)}>

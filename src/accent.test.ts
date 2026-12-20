@@ -10,6 +10,7 @@ const ALLOW: Record<string, string> = {
   './features/start/home.tsx': 'the list of what waits on you, across modules',
   './components/presence.tsx': 'the A and the LED ring when something waits on you',
   './features/desk/needs-drawer.tsx': 'the Needs you drawer and its Answer keys',
+  './features/desk/desk-chips.tsx': 'the chip in the top bar that says how many things need you',
 }
 
 const sources = import.meta.glob<string>(['./**/*.{ts,tsx}', '!./**/*.test.*', '!./routeTree.gen.ts'], {

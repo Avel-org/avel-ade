@@ -5,6 +5,16 @@ import { renderApp } from '@/test/render'
 
 const open = renderApp
 
+it('offers two modes, both you and one agent: Pair and Agent drives', async () => {
+  await open('/missions/m-booking/M4')
+  const modes = await screen.findByRole('radiogroup', { name: 'Who drives' })
+  expect(
+    within(modes)
+      .getAllByRole('radio')
+      .map((r) => r.getAttribute('aria-label')),
+  ).toEqual(['Pair', 'Agent drives'])
+})
+
 it('opens M4 in Pair from Missions', async () => {
   localStorage.setItem('avel.ade.device', 'signed-in')
   const router = await open('/')
@@ -29,7 +39,7 @@ it('gives the code the room: workspace and output start closed, and open with Ct
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Workspace' })).toBeNull())
 })
 
-it('the status bar opens the output panel', async () => {
+it('the problems chip opens the output panel', async () => {
   await open('/missions/m-booking/M4')
   fireEvent.click(await screen.findByRole('button', { name: /1 problem/ }))
   expect(await screen.findByRole('tablist', { name: 'Output' })).toBeTruthy()
@@ -42,8 +52,8 @@ it('Agent drives: the mode is in the URL and the decision waits on you', async (
   expect(screen.getByRole('button', { name: 'Take over' })).toBeTruthy()
 })
 
-it('an unknown mode falls back to Pair', async () => {
-  await open('/missions/m-booking/M4?mode=nonsense')
+it('an unknown mode, or the old Solo, falls back to Pair', async () => {
+  await open('/missions/m-booking/M4?mode=solo')
   expect((await screen.findByRole('radio', { name: 'Pair' })).getAttribute('aria-checked')).toBe('true')
 })
 
@@ -62,21 +72,21 @@ it('Pause holds the run, and Take over hands the module to you', async () => {
   expect(screen.getByRole('button', { name: 'Resume' })).toBeTruthy()
   expect(screen.getAllByText(/paused/).length).toBeGreaterThan(0)
   fireEvent.click(screen.getByRole('button', { name: 'Take over' }))
-  await waitFor(() => expect(router.state.location.search).toEqual({ mode: 'solo' }))
+  await waitFor(() => expect(router.state.location.search).toEqual({ mode: 'pair' }))
 })
 
-it("the advisor's review is a card in the driver's thread and a tab of its own", async () => {
+it("the advisor's review is a block in the stream, opened in place", async () => {
   await open('/missions/m-booking/M4')
-  fireEvent.click(await screen.findByRole('button', { name: 'Open review' }))
-  expect(await screen.findByText('Agrees with the fix')).toBeTruthy()
-  expect(screen.getByRole('tab', { name: /Brennan/ }).getAttribute('aria-selected')).toBe('true')
+  const review = await screen.findByRole('listitem', { name: 'Brennan’s review' })
+  expect(within(review).getByText(/agrees with the fix · 1 suggestion/)).toBeTruthy()
+  fireEvent.click(within(review).getByRole('button', { name: 'Show review' }))
+  expect(await within(review).findByRole('button', { name: 'Take it' })).toBeTruthy()
 })
 
-it('suggested questions show only while the composer is empty', async () => {
+it('marks every run and check here as local, never verified', async () => {
   await open('/missions/m-booking/M4')
-  expect(await screen.findByRole('button', { name: 'Why did run 3 fail?' })).toBeTruthy()
-  fireEvent.change(screen.getByRole('textbox', { name: 'Ask Iyo about this module' }), { target: { value: 'hi' } })
-  expect(screen.queryByRole('button', { name: 'Why did run 3 fail?' })).toBeNull()
+  const run = await screen.findByRole('listitem', { name: 'Test run' })
+  expect(within(run).getByText('local · not verified')).toBeTruthy()
 })
 
 it('the docks answer to their keys: Ctrl+Alt+B the agent, Ctrl+\\ only the code, and Esc leaves', async () => {
@@ -108,21 +118,30 @@ it('each dock resizes from its own edge, by keys, and keeps its size', async () 
   fireEvent.keyDown(edge, { key: 'Enter' })
   expect(edge.getAttribute('aria-valuenow')).toBe('248')
 
+  // the agent's stream sits left of the code and is resized from its right edge
   const agent = screen.getByRole('separator', { name: 'Resize the agent' })
-  fireEvent.keyDown(agent, { key: 'ArrowLeft', shiftKey: true }) // toward the outside: wider
-  expect(agent.getAttribute('aria-valuenow')).toBe('404')
+  fireEvent.keyDown(agent, { key: 'ArrowRight', shiftKey: true })
+  expect(agent.getAttribute('aria-valuenow')).toBe('664')
 })
 
-it('keeps to a bar budget: the title, the open files and the status, and one next step on top', async () => {
-  const MAX_BARS = 3
+// Warp's window is the title, the work and the input. The desk is held to a budget of bars across the window: the
+// title and the open files. The chips live under the input; only with the agent hidden do they take a thin bar.
+it('keeps to a bar budget: the title and the open files, and one next step on top', async () => {
+  const MAX_BARS = 2
   await open('/missions/m-booking/M4')
   await screen.findByRole('region', { name: 'Editor' })
   const bars = () => [...document.querySelectorAll<HTMLElement>('[data-bar]')].map((b) => b.dataset.bar)
-  expect(bars()).toEqual(['title', 'files', 'status'])
+  expect(bars()).toEqual(['title', 'files'])
   expect(bars().length).toBeLessThanOrEqual(MAX_BARS)
   fireEvent.keyDown(window, { key: 'j', ctrlKey: true })
   await screen.findByRole('tablist', { name: 'Output' })
   expect(bars().length).toBeLessThanOrEqual(MAX_BARS + 1)
+
+  fireEvent.keyDown(window, { key: 'j', ctrlKey: true })
+  fireEvent.keyDown(window, { key: '∫', code: 'KeyB', ctrlKey: true, altKey: true })
+  await waitFor(() => expect(bars()).toEqual(['title', 'files']))
+  // with the agent hidden, its presence floats over the code instead of a status bar
+  expect(await screen.findByRole('button', { name: /^Agent status/ })).toBeTruthy()
 
   const top = screen.getByRole('banner', { name: 'Top bar' })
   expect(within(top).getByRole('button', { name: 'Run pre-flight' })).toBeTruthy()

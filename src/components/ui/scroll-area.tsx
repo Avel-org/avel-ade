@@ -14,9 +14,9 @@ function ScrollArea({ className, children, ...props }: React.ComponentProps<type
       </ScrollAreaPrimitive.Viewport>
       <ScrollAreaPrimitive.Scrollbar
         orientation="vertical"
-        className="flex w-2 touch-none border-l border-l-transparent p-px select-none"
+        className="group/bar flex w-2.5 touch-none border-l border-l-transparent p-0.5 select-none"
       >
-        <ScrollAreaPrimitive.Thumb className="relative flex-1 rounded-full bg-input" />
+        <ScrollAreaPrimitive.Thumb className="relative flex-1 rounded-full bg-foreground/15 transition-colors group-hover/bar:bg-foreground/30" />
       </ScrollAreaPrimitive.Scrollbar>
       <ScrollAreaPrimitive.Corner />
     </ScrollAreaPrimitive.Root>

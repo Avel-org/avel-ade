@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Check, X } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -28,9 +28,9 @@ export function HandBack() {
   const [step, setStep] = useState<Step>('review')
   const [stage, setStage] = useState(0)
   const [proof, setProof] = useState<{ signed: SignedReceipt; key: ArrayBuffer } | null>(null)
-  // The handover note: the driver's lines (none in Solo, where you drove) and the ones you add.
+  // The handover note: the driver's lines and the ones you add.
   const [own, setOwn] = useState<NoteLine[]>([])
-  const driver = mode === 'solo' ? undefined : 'Iyo'
+  const driver = 'Iyo'
   const agentLines: NoteLine[] = driver
     ? [
         ...M4.handover.checked.map((text, i) => ({ id: `a-c${i}`, list: 'checked' as const, text, by: driver })),
@@ -49,13 +49,32 @@ export function HandBack() {
     },
   }
   const approvals = Object.values(bundle.approvals).reduce((a, b) => a + b, 0)
-  const rows: [string, string][] = [
-    ['Commit', `${bundle.commit} on ${M4.branch}`],
-    ['Log', `${bundle.log.eventCount.toLocaleString('en-US')} events · head ${bundle.log.headHash}`],
+  // Words in the UI face; only identifiers (commit, branch, hash, versions) in mono.
+  const mono = (s: string | number) => <span className="font-mono text-xs">{s}</span>
+  const rows: [string, ReactNode][] = [
+    [
+      'Commit',
+      <>
+        {mono(bundle.commit)} on {mono(M4.branch)}
+      </>,
+    ],
+    [
+      'Log',
+      <>
+        <span className="tabular-nums">{bundle.log.eventCount.toLocaleString('en-US')}</span> events · head{' '}
+        {mono(bundle.log.headHash)}
+      </>,
+    ],
     ['Approvals', `${approvals}, all in the log`],
-    ['Driven by', mode === 'solo' ? 'You' : `You, with ${driver} (Claude Code · Sonnet 5.5)`],
-    ['Boundary', `${bundle.boundary.writesRefused} write outside the module refused, kept`],
-    ['Work order', `v${bundle.workOrderVersion} · rules v${bundle.rulesVersion} · library ${bundle.libraryRelease}`],
+    ['Driven by', `You, with ${driver} (Claude Code · Sonnet 5.5)${mode === 'agent' ? ', driving' : ''}`],
+    ['Boundary', `${bundle.boundary.writesRefused} write outside the module, blocked`],
+    [
+      'Work order',
+      <>
+        {mono(`v${bundle.workOrderVersion}`)} · rules {mono(`v${bundle.rulesVersion}`)} · library{' '}
+        {mono(bundle.libraryRelease)}
+      </>,
+    ],
   ]
 
   const send = async () => {
@@ -98,7 +117,7 @@ export function HandBack() {
           </SheetDescription>
         </SheetHeader>
 
-        <div className="min-h-0 flex-1 space-y-6 overflow-auto p-5">
+        <div className="min-h-0 flex-1 space-y-7 overflow-auto p-6">
           {practice ? (
             // Practice ends here, honestly: no factory, so no hidden tests and no receipt.
             <p role="note" className="rounded-lg bg-accent p-3 text-ui leading-5">
@@ -115,7 +134,7 @@ export function HandBack() {
               {rows.map(([k, v]) => (
                 <div key={k} className="contents">
                   <dt className="text-muted-foreground">{k}</dt>
-                  <dd className="font-mono">{v}</dd>
+                  <dd>{v}</dd>
                 </div>
               ))}
               <dt className="text-muted-foreground">Handover note</dt>
@@ -123,7 +142,7 @@ export function HandBack() {
                 {bundle.handoverNote.checked.length} checked · {bundle.handoverNote.notChecked.length} not checked
               </dd>
               <dt className="text-muted-foreground">Not sent</dt>
-              <dd>Your editor state, other files, anything outside {M4.owned}</dd>
+              <dd>Your editor state, other files, anything outside {mono(M4.owned)}</dd>
             </dl>
           </section>
 

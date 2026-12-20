@@ -8,7 +8,6 @@ const OWN_KIND: Record<string, string> = {
   './features/editor/output-panes.tsx':
     'the warning lights are panel lamps, and the terminal prompt is bare monospace on the terminal surface',
   './features/agent/agent-keypad.tsx': 'the dashed "set up…" key matches the keypad keys beside it',
-  './features/settings/character-builder.tsx': 'the avatar is its own trigger: a round face, no key around it',
 }
 
 const sources = import.meta.glob<string>(['./**/*.tsx', '!./**/*.test.*', '!./components/ui/**', '!./test/**'], {

@@ -1,12 +1,12 @@
-import { Lock, Search, SquareSplitHorizontal, X } from 'lucide-react'
+import { ExternalLink, Lock, X } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 
 import { CodeView } from './code-view'
 import { type Side, SuggestionCloud } from './suggestion'
+import { FileIcon } from '@/components/file-icon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Input } from '@/components/ui/input'
 import { enterExitClass, useEnterExit } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { FILES } from '@/demo/files'
@@ -67,28 +67,43 @@ export function Editor({
             {tabs.map((path) => {
               const f = FILES.find((x) => x.path === path)
               return (
-                <TabsTrigger key={path} value={path} title={path} className="px-4 font-mono text-ui">
+                <TabsTrigger key={path} value={path} title={path} className="gap-2 px-4 text-ui">
+                  <FileIcon name={path} />
                   {name(path)}
-                  {path === WINDOW && (fixed || pairing) ? <span className="text-muted-foreground">M</span> : null}
+                  {path === WINDOW && (fixed || pairing) ? (
+                    <span title="Changed, not committed" className="flex items-center">
+                      <span aria-hidden="true" className="size-1.5 rounded-full bg-foreground-2" />
+                      <span className="sr-only">changed</span>
+                    </span>
+                  ) : null}
                   {f?.locked ? (
-                    <span className="flex items-center gap-1 font-sans text-xs text-muted-foreground">
+                    <span
+                      title="Locked: the factory's acceptance test, read only"
+                      className="flex items-center text-muted-foreground"
+                    >
                       <Lock aria-hidden="true" className="size-3" />
-                      locked
+                      <span className="sr-only">locked</span>
                     </span>
                   ) : null}
                 </TabsTrigger>
               )
             })}
           </TabsList>
-          <div className="flex items-center gap-1">
+          <div className="flex min-w-0 items-center gap-2 pl-4">
+            {/* where the open file lives, as a quiet path: the tab shows only its name */}
+            <span className="truncate font-mono text-label text-muted-foreground max-lg:hidden">
+              {active.slice(0, active.lastIndexOf('/') + 1)}
+            </span>
             <Button
               variant="ghost"
-              size="sm"
+              size="icon-sm"
+              aria-label="Open in your editor"
+              title="Open in your editor"
               onClick={() =>
                 notify(`In the desktop app this opens ${name(active)} in your own editor (VS Code, Cursor…).`)
               }
             >
-              Open in your editor
+              <ExternalLink />
             </Button>
           </div>
         </div>
@@ -114,11 +129,11 @@ export function Editor({
                   here
                     ? {
                         after: AT + 1,
-                        height: 80,
+                        height: 52,
                         node: (
                           <SuggestionCloud
                             who="Iyo"
-                            summary="compare exact times, not calendar days."
+                            summary="comparing exact times instead of calendar days"
                             lines={2}
                             side={side}
                             onFlip={() => setSide((s) => (s === 'new' ? 'old' : 'new'))}
@@ -146,36 +161,16 @@ export function Editor({
           style={{ height: outputHeight }}
         >
           {outputHandle}
-          <div data-bar="output" className="flex h-11 shrink-0 items-stretch gap-2 px-2">
+          <div data-bar="output" className="flex h-11 shrink-0 items-stretch gap-2 px-3">
             <TabsList aria-label="Output" className="h-full flex-1">
               {OUTPUT.map((o) => (
-                <TabsTrigger key={o.id} value={o.id}>
+                <TabsTrigger key={o.id} value={o.id} className="text-ui">
                   {o.label}
                   {o.id === 'problems' && !fixed ? <Badge>1</Badge> : null}
                   {o.id === 'changes' && fixed && !desk.committed ? <Badge>1</Badge> : null}
                 </TabsTrigger>
               ))}
             </TabsList>
-            {outputTab === 'terminal' ? (
-              <>
-                <div className="relative w-40 shrink-0 self-center max-2xl:hidden">
-                  <Search
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                  />
-                  <Input size="sm" aria-label="Find in the terminal" placeholder="Find" className="pl-7" />
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="self-center"
-                  onClick={() => notify('Split terminals come with the desktop app, where the terminal is real.')}
-                >
-                  <SquareSplitHorizontal />
-                  Split
-                </Button>
-              </>
-            ) : null}
             <Button
               variant="ghost"
               size="icon-sm"
@@ -186,7 +181,7 @@ export function Editor({
               <X />
             </Button>
           </div>
-          <TabsContent value="terminal" className="relative m-2 overflow-auto rounded-lg bg-term shadow-inset">
+          <TabsContent value="terminal" className="relative overflow-auto bg-term">
             <TerminalPane />
           </TabsContent>
           <TabsContent value="changes" className="overflow-auto">

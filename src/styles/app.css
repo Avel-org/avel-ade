@@ -140,8 +140,7 @@ html.dark:not([data-theme^='signal-']) {
    move: something arriving (a panel, a sheet, a page, a notice). exit: something leaving, about two-thirds of move,
    so closing never feels heavier than opening. Arrivals decelerate into place; exits accelerate away.
    EXIT_MS in src/lib/motion.ts must equal --motion-exit (tested). One-time moments keep their own pace on purpose:
-   the welcome's assembly, the blueprint drawing in, the verified stamp, the skeleton sheen, Signal's light, and the agent characters' blink,
-   reading, hop and cheer. */
+   the welcome's assembly, the blueprint drawing in, the verified stamp, the skeleton sheen and Signal's light. */
 :root {
   --motion-quick: 120ms;
   --motion-move: 200ms;
@@ -227,6 +226,18 @@ html.dark:not([data-theme^='signal-']) {
   body,
   #root {
     @apply h-full;
+  }
+  /* Scrolling stops at a panel's end. The window itself never moves, so it never bounces or swipes back, and a list
+     that hits its top or bottom doesn't hand the rest of the scroll to the panel behind it. */
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+  [data-slot='scroll-area-viewport'],
+  .overflow-auto,
+  .overflow-y-auto,
+  .overflow-x-auto {
+    overscroll-behavior: contain;
   }
   body {
     @apply bg-background font-sans text-sm text-foreground antialiased;
@@ -382,58 +393,6 @@ html:not(.dark) [data-slot='led']:is([data-state='ok'], [data-state='bad'], [dat
   .avel-idea-first.avel-idea-last {
     box-shadow: inset 0 0 0 1px var(--input);
   }
-
-  /*
-    The thought cloud: a rounded bubble with a few puffs at its two ends, and two small bubbles rising to the lines
-    it would change. The shape is cut with a mask on an inner span; the outline and shadow are filters on its parent,
-    so they follow the shape exactly and never touch the text or keys.
-  */
-  .cloud {
-    --cloud: color-mix(in srgb, var(--foreground) 9%, var(--background));
-    position: relative;
-    isolation: isolate;
-    height: 60px;
-    padding: 0 28px;
-  }
-  .cloud-shape {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    filter: drop-shadow(0 0 0.6px var(--muted-foreground)) drop-shadow(0 0 0.6px var(--muted-foreground))
-      drop-shadow(0 3px 6px rgb(0 0 0 / 0.18));
-  }
-  .cloud-shape > span {
-    position: absolute;
-    inset: 0;
-    background: var(--cloud);
-    mask:
-      linear-gradient(#000 0 0) 50% 50% / calc(100% - 36px) calc(100% - 24px) no-repeat,
-      radial-gradient(circle 18px at 18px 50%, #000 97%, #0000),
-      radial-gradient(circle 18px at calc(100% - 18px) 50%, #000 97%, #0000),
-      radial-gradient(circle 17px at 40px 18px, #000 97%, #0000),
-      radial-gradient(circle 14px at 68px 15px, #000 97%, #0000),
-      radial-gradient(circle 11px at 92px 16px, #000 97%, #0000),
-      radial-gradient(circle 16px at calc(100% - 42px) 42px, #000 97%, #0000),
-      radial-gradient(circle 12px at calc(100% - 70px) 45px, #000 97%, #0000);
-  }
-  .cloud-shape > i {
-    position: absolute;
-    border-radius: 9999px;
-    background: var(--cloud);
-  }
-  .cloud-shape > i:nth-of-type(1) {
-    left: 14px;
-    top: -5px;
-    width: 9px;
-    height: 9px;
-  }
-  .cloud-shape > i:nth-of-type(2) {
-    left: 6px;
-    top: -13px;
-    width: 5px;
-    height: 5px;
-  }
 }
 
 /*
@@ -507,10 +466,6 @@ html[data-glass] [data-glass-surface] .shadow-key {
 }
 html[data-glass] [data-glass-surface] [data-slot='button'][data-variant='needs'] {
   background-color: color-mix(in srgb, var(--background) 70%, transparent);
-}
-/* Peek: hold the eye button to see the whole image. */
-html[data-glass-peek] [data-glass-surface] {
-  opacity: 0.04;
 }
 /* Floating layers stay solid. */
 html[data-glass] [data-slot='dropdown-menu-content'],
@@ -786,9 +741,6 @@ html[data-theme^='signal-'] [data-slot='avel-a'] {
     var(--depth-key),
     0 0 22px rgb(var(--sig-glow) / 0.3);
 }
-html[data-theme^='signal-'] [data-slot='led-ring'] circle {
-  filter: drop-shadow(0 0 1.5px rgb(var(--sig-glow) / 0.8));
-}
 
 /* The start screens' backdrop (features/start/backdrop.tsx): a dot grid, the A's blueprint, drifting keycaps. Ink at a few
    percent, behind everything; gone under glass; still under the Motion setting's Subtle and Still. */
@@ -924,134 +876,6 @@ html[data-motion='still'] .avel-a-stamp {
   .avel-a-stamp {
     animation: none;
     stroke-dashoffset: 0;
-  }
-}
-
-/* Agent characters (components/brand/agent-character.tsx). The pose for each mood is a transform that eases in with
-   the motion tokens; the loops (blink when idle, reading when working) are Live only; the hop and the cheer play once.
-   The face is a dark screen in every theme, so the eyes are always light. */
-.agent-char {
-  overflow: visible;
-  --char-rim: rgb(0 0 0 / 0.32);
-}
-.dark .agent-char {
-  --char-rim: rgb(255 255 255 / 0.22);
-}
-.agent-char .char-rim {
-  stroke: var(--char-rim);
-  stroke-width: 1.4;
-}
-.agent-char .char-stalk {
-  stroke: var(--char-rim);
-}
-.agent-char .char-face {
-  fill: #0b0d10;
-}
-.agent-char .char-ink {
-  fill: #e9ebec;
-}
-.agent-char .char-ink-line {
-  stroke: #e9ebec;
-}
-.agent-char .char-z {
-  fill: var(--muted-foreground);
-}
-.agent-char .char-all,
-.agent-char .char-eyes {
-  transform-box: view-box;
-  transform-origin: 32px 58px;
-  transition: transform var(--motion-move) var(--motion-enter-ease);
-}
-.agent-char .char-eyes {
-  transform-origin: 32px 35px;
-}
-/* The lamp is the desk's own lamp colours (--lamp-off, --lamp-live, the needs amber, the pass green): off, lit
-   while it works, amber while it waits on you, green when its pre-flight passed. Steady. */
-.agent-char .char-lamp {
-  fill: var(--lamp-off);
-  stroke: var(--char-rim);
-  stroke-width: 1;
-  transition: fill var(--motion-quick) var(--motion-enter-ease);
-}
-.agent-char[data-mood='working'] .char-lamp {
-  fill: var(--lamp-live);
-  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--lamp-live) 70%, transparent));
-}
-.agent-char[data-mood='needs'] .char-lamp {
-  fill: var(--needs);
-  filter: drop-shadow(0 0 2px var(--needs));
-}
-.agent-char[data-mood='done'] .char-lamp {
-  fill: var(--ok);
-}
-/* Needs you: it leans up toward you and looks up. */
-.agent-char[data-mood='needs'] .char-all {
-  transform: translateY(-1.5px) scale(1.04);
-}
-.agent-char[data-mood='needs'] .char-eyes {
-  transform: translateY(-1.2px);
-}
-.agent-char[data-mood='idle'] .char-eyes {
-  animation: char-blink 5.4s linear infinite var(--char-delay, 0ms);
-}
-.agent-char[data-mood='working'] .char-eyes {
-  animation: char-read 1.6s ease-in-out infinite alternate;
-}
-.agent-char[data-mood='done'] .char-all {
-  animation: char-cheer 640ms var(--motion-enter-ease);
-}
-.agent-char .char-hop {
-  transform-box: view-box;
-  transform-origin: 32px 58px;
-  animation: char-hop 420ms var(--motion-enter-ease);
-}
-@keyframes char-blink {
-  0%,
-  95.5%,
-  100% {
-    transform: scaleY(1);
-  }
-  97% {
-    transform: scaleY(0.12);
-  }
-}
-@keyframes char-read {
-  from {
-    transform: translateX(-2.5px);
-  }
-  to {
-    transform: translateX(2.5px);
-  }
-}
-@keyframes char-hop {
-  40% {
-    transform: translateY(-9px) scale(1.05);
-  }
-  70% {
-    transform: translateY(0) scale(0.98, 1.02);
-  }
-}
-@keyframes char-cheer {
-  25% {
-    transform: translateY(-5px);
-  }
-  50% {
-    transform: translateY(0);
-  }
-  75% {
-    transform: translateY(-2.5px);
-  }
-}
-/* Subtle keeps the one-time moves and drops the loops; Still (and reduce motion) keeps only the pose. */
-html[data-motion='subtle'] .agent-char [data-loop],
-html[data-motion='still'] .agent-char *,
-html[data-motion='still'] .agent-char {
-  animation: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  .agent-char,
-  .agent-char * {
-    animation: none !important;
   }
 }
 

@@ -14,7 +14,7 @@ const base = {
 
 it('waits on you only for a decision or a suggestion', () => {
   expect(presenceOf({ ...base, mode: 'agent' }).state).toBe('needs')
-  expect(presenceOf(base)).toEqual({ state: 'needs', text: 'Iyo’s 2-line suggestion is waiting' })
+  expect(presenceOf(base)).toEqual({ state: 'needs', text: 'Waiting on you · Iyo’s suggestion in window.ts' })
   expect(presenceOf({ ...base, sugg: 'accepted' }).state).toBe('idle')
 })
 

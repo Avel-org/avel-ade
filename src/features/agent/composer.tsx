@@ -1,32 +1,21 @@
+import { ArrowUp } from 'lucide-react'
 import type * as React from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
 
-import { Beam } from '@/components/beam'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Textarea } from '@/components/ui/textarea'
 
 /**
- * The composer: one line to start, growing with what you type (up to six lines). Suggested questions show only
- * while it's empty, so they never crowd what you're writing. The agent key sits inside the well, so who you're talking
- * to is part of what you write.
+ * The input, as one block, after Warp's: a raised card at the foot of the stream, the text on top and under it only
+ * what changes the message (who drives, who you're talking to) and Send. Status lives in the top bar, so the row fits
+ * at any width. It grows with what you type (up to six lines). Enter sends, Shift+Enter starts a new line; the round
+ * key sends for the mouse and fills in once there's something to send.
  */
-export function Composer({
-  placeholder,
-  prompts,
-  agentKey,
-  onSend,
-}: {
-  /** after a message goes: the agent's character hops (it was asked to do something) */
-  onSend?: () => void
-  placeholder: string
-  prompts: string[]
-  /** the key inside the well that says who you're talking to, and changes it */
-  agentKey?: React.ReactNode
-}) {
+export function Composer({ placeholder, tools }: { placeholder: string; tools?: React.ReactNode }) {
   const [text, setText] = useState('')
-  const [focused, setFocused] = useState(false)
   const ref = useRef<HTMLTextAreaElement>(null)
+  const ready = !!text.trim()
 
   useLayoutEffect(() => {
     const el = ref.current
@@ -36,60 +25,67 @@ export function Composer({
   }, [text])
 
   return (
-    <div className="space-y-2 border-t border-line-row p-3">
-      {text.trim() === '' && prompts.length ? (
-        <div className="flex flex-wrap gap-2" aria-label="Suggested questions">
-          {prompts.map((p) => (
-            <Button key={p} size="sm" className="font-normal" onClick={() => setText(p)}>
-              {p}
-            </Button>
-          ))}
-        </div>
-      ) : null}
-      <Beam state={focused ? 'focus' : 'idle'} className="block rounded-2xl">
-        <form
-          onFocusCapture={() => setFocused(true)}
-          onBlurCapture={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false)
-          }}
-          className="flex flex-col gap-1.5 rounded-2xl bg-key bg-linear-to-b from-transparent from-50% to-black/[0.035] p-2 shadow-raised dark:to-black/25"
-          onSubmit={(e) => {
+    <div className="px-3 pt-1 pb-3">
+      <form
+        data-slot="composer"
+        // the whole card is the field: a click anywhere outside a control puts the cursor in the text
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) {
             e.preventDefault()
-            if (text.trim()) onSend?.()
-            setText('')
+            ref.current?.focus()
+          }
+        }}
+        className="@container rounded-xl border border-line-row bg-card shadow-raised transition-[border-color,box-shadow] focus-within:border-ring/60"
+        onSubmit={(e) => {
+          e.preventDefault()
+          setText('')
+        }}
+      >
+        <label htmlFor="ask" className="sr-only">
+          {placeholder}
+        </label>
+        <Textarea
+          variant="bare"
+          ref={ref}
+          id="ask"
+          rows={1}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              e.currentTarget.form?.requestSubmit()
+            }
           }}
-        >
-          <label htmlFor="ask" className="sr-only">
-            {placeholder}
-          </label>
-          <Textarea
-            variant="bare"
-            ref={ref}
-            id="ask"
-            rows={1}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                e.currentTarget.form?.requestSubmit()
-              }
-            }}
-            placeholder={placeholder}
-            className="min-h-8 px-1.5 py-1.5 text-sm leading-normal"
-          />
-          <div className="flex items-center justify-between gap-2">
-            {agentKey ?? <span />}
-            <Button size="sm" type="submit" data-role="send" disabled={!text.trim()} className="rounded-sm">
-              Send
-            </Button>
-          </div>
-        </form>
-      </Beam>
-      <p className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
-        <span className="flex-1">Supervised</span>
-        <Kbd>↵</Kbd> send <Kbd>⇧↵</Kbd> new line
-      </p>
+          placeholder={placeholder}
+          className="min-h-10 w-full px-3.5 pt-3 pb-1.5 text-sm leading-normal"
+        />
+        <div className="flex min-w-0 items-center gap-1 px-1.5 pb-1.5">
+          {tools}
+          <span className="min-w-2 flex-1" />
+          {/* the key to press, once there's something to send and room to say it */}
+          {ready ? (
+            <span
+              aria-hidden="true"
+              className="flex items-center gap-1 pr-1 pl-1.5 text-label whitespace-nowrap text-muted-foreground @max-[40rem]:hidden"
+            >
+              <Kbd>↵</Kbd> send
+            </span>
+          ) : null}
+          <Button
+            size="icon-sm"
+            variant={ready ? 'primary' : 'ghost'}
+            type="submit"
+            aria-label="Send"
+            title="Send (Enter). Shift+Enter for a new line"
+            data-role="send"
+            disabled={!ready}
+            className="rounded-full disabled:opacity-40"
+          >
+            <ArrowUp />
+          </Button>
+        </div>
+      </form>
     </div>
   )
 }

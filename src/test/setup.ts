@@ -1,8 +1,6 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
 
-import { reloadCharacters } from '@/components/brand/character'
-
 // Tests marked `@vitest-environment node` have no window; everything below is for the jsdom tests.
 const jsdom = typeof window !== 'undefined'
 
@@ -10,7 +8,6 @@ afterEach(() => {
   if (!jsdom) return
   cleanup()
   localStorage.clear() // each test starts with the default layout
-  reloadCharacters() // and every agent with its own character
 })
 
 if (jsdom) {

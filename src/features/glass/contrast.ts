@@ -21,6 +21,17 @@ export const contrastRgb = (a: RGB, b: RGB) => {
   const y = lum(b)
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
 }
+/** `a` mixed with `b`, `t` of the way from b to a (t = 1 is all a), as a #rrggbb colour. */
+export const mixHex = (a: string, b: string, t: number) => {
+  const [x, y] = [hexToRgb(a), hexToRgb(b)]
+  return `#${x
+    .map((v, i) =>
+      Math.round(v * t + y[i] * (1 - t))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`.toUpperCase()
+}
 
 /** Colour `top` at opacity `a` over a pixel. */
 export const over = (top: RGB, px: RGB, a: number): RGB => [0, 1, 2].map((i) => top[i] * a + px[i] * (1 - a)) as RGB

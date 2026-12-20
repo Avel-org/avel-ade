@@ -88,6 +88,19 @@ export function CodeView({
     ed.focus()
   }, [ed, reveal])
 
+  // A view zone is as wide as the longest line; the bar in it should fit what you can see, or Accept goes off-screen.
+  const [seen, setSeen] = useState(0)
+  useEffect(() => {
+    if (!ed) return
+    const size = () => {
+      const l = ed.getLayoutInfo()
+      setSeen(l.contentWidth - l.verticalScrollbarWidth)
+    }
+    size()
+    const sub = ed.onDidLayoutChange(size)
+    return () => sub.dispose()
+  }, [ed])
+
   const after = zone?.after
   const height = zone?.height
   useEffect(() => {
@@ -124,8 +137,10 @@ export function CodeView({
           domReadOnly: readOnly,
           ariaLabel: path,
           fontFamily: "'Geist Mono Variable', ui-monospace, monospace",
-          fontSize: 14,
-          lineHeight: 24,
+          fontSize: 13,
+          lineHeight: 22,
+          letterSpacing: -0.1,
+          fontLigatures: true,
           minimap: { enabled: false },
           scrollBeyondLastLine: false,
           renderLineHighlight: 'line',
@@ -134,8 +149,15 @@ export function CodeView({
           showUnused: false, // faded 'unused' code drops below readable contrast, worst on glass
           guides: { bracketPairs: false },
           overviewRulerLanes: 0,
-          padding: { top: 12 },
-          lineNumbersMinChars: 3,
+          padding: { top: 16, bottom: 16 },
+          lineNumbersMinChars: 4,
+          lineDecorationsWidth: 20, // room between the numbers and the code
+          cursorBlinking: 'smooth',
+          cursorSmoothCaretAnimation: 'on',
+          cursorWidth: 2,
+          smoothScrolling: true,
+          scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10, useShadows: false },
+          matchBrackets: 'near',
           renderFinalNewline: 'on', // the last line's number at full contrast, not Monaco's dimmed 1.8:1
           glyphMargin: false,
           folding: false,
@@ -144,7 +166,9 @@ export function CodeView({
           stickyScroll: { enabled: false },
         }}
       />
-      {ed && zone ? createPortal(zone.node, zoneEl) : null}
+      {ed && zone
+        ? createPortal(<div style={{ width: seen || undefined, height: '100%' }}>{zone.node}</div>, zoneEl)
+        : null}
     </div>
   )
 }
