@@ -514,6 +514,39 @@ by file type; a Stop hook runs typecheck, lint and the changed tests after every
 `git push` and reading credentials are denied; the three UI skills are pinned and reviewed like dependencies. An agent's
 change is reviewed like anyone's: against the doc, the tests and the checklist.
 
+### 7.14 Commits, branches and pull requests
+
+Every commit says what kind of change it is, so the history can be read and filtered by kind.
+
+```
+type(scope): what changed, in plain words
+
+Why, then what, as short bullets. Name any migration, contract or doc that changed.
+```
+
+| Type       | For                                                                     |
+| ---------- | ----------------------------------------------------------------------- |
+| `feat`     | New behaviour someone can use or call                                   |
+| `fix`      | Behaviour that was wrong, now right                                     |
+| `polish`   | Look, wording, spacing or motion, with no new behaviour                 |
+| `refactor` | The same behaviour, different code                                      |
+| `perf`     | The same behaviour, faster or lighter, with the measurement in the body |
+| `test`     | Tests only                                                              |
+| `docs`     | Docs only                                                               |
+| `chore`    | Dependencies, tooling, config, generated files                          |
+| `ci`       | The CI workflow                                                         |
+
+- **Scope** is where it lands: `engine`, `frontend`, `shell` (the Tauri app), `contract` (shared shapes), or `repo` for
+  the root. Leave it out only when a change truly spans everything.
+- **`!` after the scope** (`feat(engine)!:`) marks a change others must act on: a migration that removes or narrows
+  something, or a changed contract shape. The body says what they must do.
+- **One kind per commit.** A feature with its tests and docs is one `feat`; an unrelated fix found on the way is its own
+  `fix` commit.
+- **The subject line** is lowercase after the colon, has no full stop, and stays under about 72 characters.
+- **Branches** are `area/what` (`engine/step-3-settings`, `frontend/tauri-shell`), cut from an up-to-date `main`.
+- **Pull request titles** use the same `type(scope): …` form, since the title is what shows in `main`'s history.
+- Commits carry only the author's name: no co-author or tool trailers.
+
 ---
 
 ## Part 8. What went wrong while building it, and what changed
