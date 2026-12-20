@@ -91,14 +91,15 @@ describe('when the link goes silent but stays open', () => {
     const t = await setupRemote(
       { sessions: 'load', script: { [PROMPT]: withStep(4, { sleep: 100 }) } },
       {
-        stallMs: 400,
+        stallMs: 1000,
+        stepTimeoutMs: 1500, // a reconnect through the frozen link never answers either: that try must time out
         retryDelaysMs: [100],
         maxRecoveries: 10,
         onUpdate: (update) => {
           if (!frozen && isEdit(update)) {
             frozen = true
             t.proxy.freeze()
-            setTimeout(t.proxy.thaw, 1200)
+            setTimeout(t.proxy.thaw, 3000)
           }
         },
       },
@@ -121,7 +122,7 @@ describe('when the agent keeps working while the network is down', () => {
           if (!dropped && isEdit(update)) {
             dropped = true
             // down for longer than the rest of the turn takes: the agent finishes it with nobody listening
-            void t.proxy.down().then(() => wait(700).then(t.proxy.up))
+            void t.proxy.down().then(() => wait(1500).then(t.proxy.up))
           }
         },
       },
@@ -142,7 +143,7 @@ describe('when the agent keeps working while the network is down', () => {
         onUpdate: (update) => {
           if (!dropped && isEdit(update)) {
             dropped = true
-            void t.proxy.down().then(() => wait(700).then(t.proxy.up))
+            void t.proxy.down().then(() => wait(1500).then(t.proxy.up))
           }
         },
       },

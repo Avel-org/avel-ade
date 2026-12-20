@@ -35,6 +35,7 @@ function realRun() {
     cwd,
     agent: { command: command!, args, env: { HOME: process.env.HOME ?? '' } },
     stallMs: 120_000,
+    stepTimeoutMs: 120_000,
     retryDelaysMs: [1000],
   })
   onCleanUp(() => run.stop())

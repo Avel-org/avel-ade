@@ -54,11 +54,14 @@ export type SpikeOptions = {
   readonly cwd: string
   /** Failed tries in a row before the run gives up. */
   readonly maxRecoveries?: number
-  /**
-   * How long a working agent may stay silent before it's taken as hung, killed and recovered; also the most any one
-   * step of a recovery may take. Default two minutes.
-   */
+  /** How long a working agent may stay silent before it's taken as hung, killed and recovered. Default two minutes. */
   readonly stallMs?: number
+  /**
+   * The most any one step of starting or recovering may take (connecting, initialize, getting a session, the recap),
+   * so an agent that never answers fails the try instead of hanging the run. Kept apart from stallMs: starting a
+   * process takes longer than an agent should stay silent mid-turn. Default two minutes.
+   */
+  readonly stepTimeoutMs?: number
   /** The wait before each retry after a failed one, the last repeating. Default 0.5 s, 2 s, 5 s, 10 s, 30 s. */
   readonly retryDelaysMs?: readonly number[]
   /** The most characters a recap may have. It's halved, twice at most, if the agent still refuses it. Default 32,000. */
@@ -259,9 +262,9 @@ export class SpikeRun {
     }
   }
 
-  /** A step of starting or recovering that takes longer than stallMs has failed: an agent may never answer. */
+  /** A step of starting or recovering that takes longer than stepTimeoutMs has failed: an agent may never answer. */
   private limited<T>(promise: Promise<T>, what: string): Promise<T> {
-    const ms = this.options.stallMs ?? 120_000
+    const ms = this.options.stepTimeoutMs ?? 120_000
     let timer: NodeJS.Timeout | undefined
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error(`${what} took longer than ${ms} ms`)), ms)

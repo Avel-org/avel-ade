@@ -182,17 +182,17 @@ describe('when a session is loaded back', () => {
 
 describe('when the agent hangs, alive but silent', () => {
   it('takes it as stalled, kills it and brings it back', async () => {
-    const t = setup({ sessions: 'resume', script: { [PROMPT]: withStep(3, { crash: 'hang' }) } }, { stallMs: 400 })
+    const t = setup({ sessions: 'resume', script: { [PROMPT]: withStep(3, { crash: 'hang' }) } }, { stallMs: 1000 })
     await t.run.start()
     await expect(t.run.prompt(PROMPT)).resolves.toBe('end_turn')
     expectRecoveredTurn(t, 'resume', 'agent_stalled')
   })
 
   it('leaves a quiet agent alone while it is between turns', async () => {
-    const t = setup({ sessions: 'resume', script: { [PROMPT]: TURN } }, { stallMs: 200 })
+    const t = setup({ sessions: 'resume', script: { [PROMPT]: TURN } }, { stallMs: 1000 })
     await t.run.start()
     await t.run.prompt(PROMPT)
-    await new Promise((resolve) => setTimeout(resolve, 500))
+    await new Promise((resolve) => setTimeout(resolve, 1500))
     expect(ofType(t.log(), 'run.interrupted')).toEqual([])
   })
 })

@@ -43,7 +43,9 @@ export async function cleanUp() {
   for (const fn of cleanups.splice(0).reverse()) await fn()
 }
 
-type Extra = Partial<Pick<SpikeOptions, 'maxRecoveries' | 'onUpdate' | 'stallMs' | 'retryDelaysMs' | 'recapBudget'>>
+type Extra = Partial<
+  Pick<SpikeOptions, 'maxRecoveries' | 'onUpdate' | 'stallMs' | 'stepTimeoutMs' | 'retryDelaysMs' | 'recapBudget'>
+>
 
 function workspace(agent: Omit<FakeAgentConfig, 'stateDir'>) {
   const { db, raw, clock, newId, ids } = seeded()
