@@ -227,6 +227,18 @@ html.dark:not([data-theme^='signal-']) {
   #root {
     @apply h-full;
   }
+  /* Scrolling stops at a panel's end. The window itself never moves, so it never bounces or swipes back, and a list
+     that hits its top or bottom doesn't hand the rest of the scroll to the panel behind it. */
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+  [data-slot='scroll-area-viewport'],
+  .overflow-auto,
+  .overflow-y-auto,
+  .overflow-x-auto {
+    overscroll-behavior: contain;
+  }
   body {
     @apply bg-background font-sans text-sm text-foreground antialiased;
   }

@@ -48,7 +48,7 @@ export const MISSIONS: Mission[] = [
         state: 'yours',
         note: 'You drive, with Iyo',
         leaseSeconds: 41 * 60,
-        needsYou: 'Iyo’s 2-line suggestion',
+        needsYou: 'Iyo’s suggestion in window.ts',
         tests: { pass: 2, total: 3 },
         people: [
           { initials: 'OP', name: 'You' },

@@ -263,8 +263,8 @@ Dec 17); Cancel comes first so Enter can't approve by accident.
 ### 3.5 A read outside the owned files, and protected files
 
 The agent asks to read `src/api/bookings/types.ts`, outside `src/api/refunds/**`. `fence` refuses and writes a
-`boundary_attempt` with `boundary.refused`. The agent pane shows the boundary card; the person chooses Keep it refused
-(`boundary.kept`) or Allow this read once (`boundary.opened`, reads only). The trigger `boundary_answered_once` stops a
+`boundary_attempt` with `boundary.refused`. The agent pane shows the boundary card; the person chooses Keep blocked
+(`boundary.kept`) or Allow read-only (`boundary.opened`, reads only). The trigger `boundary_answered_once` stops a
 second answer. Writes outside the owned files are never offered, and protected files (the tests and their setup, from the work order, the same list as Gate 3) are never written by anyone on the device, even inside the owned files. The counts go on the receipt.
 
 ### 3.6 The agent crashes, and the run comes back

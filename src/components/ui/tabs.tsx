@@ -23,7 +23,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
       data-slot="tabs-trigger"
       className={cn(
         // One tab style everywhere: plain text, the open tab underlined in ink.
-        'inline-flex h-full items-center gap-1.5 px-3 text-sm whitespace-nowrap text-muted-foreground transition-[color,box-shadow] outline-none hover:text-foreground focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset data-[state=active]:text-foreground data-[state=active]:shadow-[inset_0_-2px_0_var(--foreground)]',
+        'inline-flex h-full items-center gap-1.5 px-3 text-sm whitespace-nowrap text-muted-foreground transition-[color,box-shadow] outline-none hover:text-foreground focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset data-[state=active]:text-foreground data-[state=active]:shadow-[inset_0_-2px_0_var(--foreground)]',
         className,
       )}
       {...props}

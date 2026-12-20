@@ -133,7 +133,7 @@ export const M4 = {
     { verb: 'Ran', what: 'pnpm test refunds', note: '2 passed · 1 failed' },
     { verb: 'Edited', what: 'window.ts', note: 'waiting for you', diff: '+2 −2' },
   ],
-  boundary: { file: 'src/payments/stripe.ts', at: '10:13', why: 'It wanted to read how the refund fee is charged.' },
+  boundary: { file: 'src/payments/stripe.ts', at: '10:13', why: 'It was looking for how the refund fee is charged.' },
   prompts: ['Why did run 3 fail?', 'Explain the 2-line fix', 'Add a test for 23:59 in Chicago'],
   logEvents: 1284,
   // The session's log, newest first. Every screen is rebuilt from it; hand back sends it whole.
@@ -148,15 +148,15 @@ export const M4 = {
     {
       seq: 1250,
       at: '10:13:05',
-      kind: 'Refused',
-      text: 'Tried to edit src/payments/stripe.ts: outside src/api/refunds/**',
+      kind: 'Blocked',
+      text: 'Write to src/payments/stripe.ts, outside src/api/refunds/**',
     },
     { seq: 1209, at: '10:12:31', kind: 'Tool', text: 'pnpm test refunds: 2 passed, 1 failed' },
     {
       seq: 1207,
       at: '10:12:16',
       kind: 'Resumed',
-      text: 'Resumed by itself from event 1,206. Told the agent its test run was cut off.',
+      text: 'Resumed from event 1,206 and told the agent its test run was interrupted.',
     },
     {
       seq: 1206,

@@ -581,7 +581,7 @@ side. Each gap below is fixed in the diagram and the event list above.
 | 10  | The run's life had one event (`run.recovered`), with no start, stop, pause or interruption                                   | `run.started`, `run.paused`, `run.resumed`, `run.interrupted`, `run.stopped`                                     |
 | 11  | The lease's life had one event (mode changed); a lost lease mid-session wasn't modelled (one of the factory's questions)     | `lease.taken`, `lease.lost`, `lease.handed_back`; session state `lease_lost`                                     |
 | 12  | `suggestion.resolved` didn't say who resolved it, yet approvals are built from it                                            | It carries `by`                                                                                                  |
-| 13  | "Keep it refused" on a boundary question had no event, and the question's state lived nowhere                                | BOUNDARY_ATTEMPT and `boundary.kept`                                                                             |
+| 13  | "Keep blocked" on a boundary question had no event, and the question's state lived nowhere                                   | BOUNDARY_ATTEMPT and `boundary.kept`                                                                             |
 | 14  | Decisions had no time raised, no expiry time (though `expired` is a state), and no origin                                    | `raisedAt`, `expiresAt`, `origin`                                                                                |
 | 15  | A receipt named the commit but not the log or the mode, so it couldn't be matched to what was sent                           | The receipt gains `leaseId`, `mode`, `eventLogHead` and `eventCount`; RECEIPT_CHECK compares them with HAND_BACK |
 | 16  | No names for the breadcrumb or "driven by": only ids                                                                         | USER, ORG and MISSION carry names; the work order carries its mission                                            |
@@ -602,40 +602,40 @@ side. Each gap below is fixed in the diagram and the event list above.
 
 Each thing the desk shows, and where it comes from. If a screen needs something not in this list, the model has a gap.
 
-| On screen                                           | From                                                          |
-| --------------------------------------------------- | ------------------------------------------------------------- |
-| Breadcrumb (Northwind booking › M4 Refunds)         | MISSION.name, WORK_ORDER.name                                 |
-| Who drives (Pair, Agent drives)                     | LEASE.mode                                                    |
-| Tabs, file tree, locked marks                       | ROOM working tree, TERRITORY_RULE                             |
-| Iyo's idea, old and new, Accept, Reject             | SUGGESTION                                                    |
-| Agent picker, roles                                 | AGENT_PROFILE, AGENT_RUN.role                                 |
-| Run line (running, paused, stopped, waiting on you) | AGENT_RUN.state, paused                                       |
-| Plan and checkpoints, the decision card             | PLAN_STEP, DECISION, CHOICE                                   |
-| Conversation and the "worked for" steps             | EVENT (`agent.message`, `agent.tool`)                         |
-| Brennan's review                                    | REVIEW, REVIEW_FINDING                                        |
-| "Iyo tried to edit…", Keep refused, Let it read     | BOUNDARY_ATTEMPT                                              |
-| Terminal                                            | EVENT (`agent.tool` run, `person.command`)                    |
-| Problems, Tests, warning lights                     | latest CHECK_RUN, TEST_RESULT, open BOUNDARY_ATTEMPT, budget  |
-| "6 sealed"                                          | WORK_ORDER.hiddenTestCount                                    |
-| Pre-flight tab, PRE lamp, stale warning             | CHECK_RUN, CHECK_RESULT (stale when `treeHash` differs)       |
-| Log tab, "1,284 events · head a91f…"                | EVENT, SESSION.eventCount, headHash                           |
-| "Recovered by itself 10:12"                         | EVENT `run.recovered`                                         |
-| Hand back: what gets sent                           | HAND_BACK, derived approvals                                  |
-| Factory stages                                      | HAND_BACK.state, `receipt.issued`                             |
-| Receipt ticket, CHECKED or VOID                     | RECEIPT, PROOF_FILE, RECEIPT_AGENT, RECEIPT_CHECK             |
-| Settings and settings.json                          | SETTING, AGENT_PROFILE                                        |
-| Sign in (device code)                               | DEVICE, through `auth.startDeviceLogin`                       |
-| Missions, module states, "Waiting on you"           | MISSION, WORK_ORDER, LEASE copies; `needsYou.list`            |
-| Take a module: brief, where the code lives, steps   | WORK_ORDER, TERRITORY_RULE, ACCEPTANCE_TEST, ROOM             |
-| Add a coding agent, Test it                         | AGENT_PROFILE (harness, adapter, command)                     |
-| The second yes on a one-way choice                  | DECISION.kind `one_way`; `decision.answered` confirmedAt      |
-| "No longer driving" banner                          | EVENT `lease.lost`, SESSION.state `lease_lost`                |
-| "Can't reach the factory", "needs an update"        | the engine's connection to the factory (live, not stored)     |
-| "The log's record is broken"                        | the chain check on start: the first EVENT whose hash fails    |
-| "Stopped unexpectedly, recovering"                  | EVENT `run.interrupted`, COMMAND `lost`, then `run.recovered` |
-| Advisory questions left for the module              | WORK_ORDER.advisoryRemaining, HIDDEN_PREFLIGHT                |
-| A commit on the module branch                       | EVENT `code.synced`; the sync is a COMMAND                    |
-| Protected files in the tree                         | TERRITORY_RULE kind `protected`                               |
+| On screen                                             | From                                                          |
+| ----------------------------------------------------- | ------------------------------------------------------------- |
+| Breadcrumb (Northwind booking › M4 Refunds)           | MISSION.name, WORK_ORDER.name                                 |
+| Who drives (Pair, Agent drives)                       | LEASE.mode                                                    |
+| Tabs, file tree, locked marks                         | ROOM working tree, TERRITORY_RULE                             |
+| Iyo's idea, old and new, Accept, Reject               | SUGGESTION                                                    |
+| Agent picker, roles                                   | AGENT_PROFILE, AGENT_RUN.role                                 |
+| Run line (running, paused, stopped, waiting on you)   | AGENT_RUN.state, paused                                       |
+| Plan and checkpoints, the decision card               | PLAN_STEP, DECISION, CHOICE                                   |
+| Conversation and the "worked for" steps               | EVENT (`agent.message`, `agent.tool`)                         |
+| Brennan's review                                      | REVIEW, REVIEW_FINDING                                        |
+| "Iyo tried to change…", Keep blocked, Allow read-only | BOUNDARY_ATTEMPT                                              |
+| Terminal                                              | EVENT (`agent.tool` run, `person.command`)                    |
+| Problems, Tests, warning lights                       | latest CHECK_RUN, TEST_RESULT, open BOUNDARY_ATTEMPT, budget  |
+| "6 sealed"                                            | WORK_ORDER.hiddenTestCount                                    |
+| Pre-flight tab, PRE lamp, stale warning               | CHECK_RUN, CHECK_RESULT (stale when `treeHash` differs)       |
+| Log tab, "1,284 events · head a91f…"                  | EVENT, SESSION.eventCount, headHash                           |
+| "Recovered by itself 10:12"                           | EVENT `run.recovered`                                         |
+| Hand back: what gets sent                             | HAND_BACK, derived approvals                                  |
+| Factory stages                                        | HAND_BACK.state, `receipt.issued`                             |
+| Receipt ticket, CHECKED or VOID                       | RECEIPT, PROOF_FILE, RECEIPT_AGENT, RECEIPT_CHECK             |
+| Settings and settings.json                            | SETTING, AGENT_PROFILE                                        |
+| Sign in (device code)                                 | DEVICE, through `auth.startDeviceLogin`                       |
+| Missions, module states, "Waiting on you"             | MISSION, WORK_ORDER, LEASE copies; `needsYou.list`            |
+| Take a module: brief, where the code lives, steps     | WORK_ORDER, TERRITORY_RULE, ACCEPTANCE_TEST, ROOM             |
+| Add a coding agent, Test it                           | AGENT_PROFILE (harness, adapter, command)                     |
+| The second yes on a one-way choice                    | DECISION.kind `one_way`; `decision.answered` confirmedAt      |
+| "No longer driving" banner                            | EVENT `lease.lost`, SESSION.state `lease_lost`                |
+| "Can't reach the factory", "needs an update"          | the engine's connection to the factory (live, not stored)     |
+| "The log's record is broken"                          | the chain check on start: the first EVENT whose hash fails    |
+| "Stopped unexpectedly, recovering"                    | EVENT `run.interrupted`, COMMAND `lost`, then `run.recovered` |
+| Advisory questions left for the module                | WORK_ORDER.advisoryRemaining, HIDDEN_PREFLIGHT                |
+| A commit on the module branch                         | EVENT `code.synced`; the sync is a COMMAND                    |
+| Protected files in the tree                           | TERRITORY_RULE kind `protected`                               |
 
 ## 8. How it's stored
 

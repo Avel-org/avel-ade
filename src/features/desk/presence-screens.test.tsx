@@ -26,8 +26,8 @@ it('shows what needs you as a chip under the input, and lists it by scope', asyn
   await open()
   fireEvent.click(screen.getByRole('button', { name: '2 need you' }))
   const drawer = await screen.findByRole('dialog', { name: 'Needs you' })
-  expect(within(drawer).getByText('Iyo’s 2-line suggestion')).toBeTruthy()
-  expect(within(drawer).getByText(/Iyo tried to edit/)).toBeTruthy()
+  expect(within(drawer).getByText('Iyo’s suggestion in window.ts')).toBeTruthy()
+  expect(within(drawer).getByText(/Iyo tried to change/)).toBeTruthy()
   // Closed, for the whole mission: the modules handed back, with their receipts.
   fireEvent.click(within(drawer).getByRole('radio', { name: 'This mission' }))
   fireEvent.mouseDown(within(drawer).getByRole('tab', { name: /Closed/ }))

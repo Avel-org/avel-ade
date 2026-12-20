@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Check, X } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -49,13 +49,32 @@ export function HandBack() {
     },
   }
   const approvals = Object.values(bundle.approvals).reduce((a, b) => a + b, 0)
-  const rows: [string, string][] = [
-    ['Commit', `${bundle.commit} on ${M4.branch}`],
-    ['Log', `${bundle.log.eventCount.toLocaleString('en-US')} events · head ${bundle.log.headHash}`],
+  // Words in the UI face; only identifiers (commit, branch, hash, versions) in mono.
+  const mono = (s: string | number) => <span className="font-mono text-xs">{s}</span>
+  const rows: [string, ReactNode][] = [
+    [
+      'Commit',
+      <>
+        {mono(bundle.commit)} on {mono(M4.branch)}
+      </>,
+    ],
+    [
+      'Log',
+      <>
+        <span className="tabular-nums">{bundle.log.eventCount.toLocaleString('en-US')}</span> events · head{' '}
+        {mono(bundle.log.headHash)}
+      </>,
+    ],
     ['Approvals', `${approvals}, all in the log`],
     ['Driven by', `You, with ${driver} (Claude Code · Sonnet 5.5)${mode === 'agent' ? ', driving' : ''}`],
-    ['Boundary', `${bundle.boundary.writesRefused} write outside the module refused, kept`],
-    ['Work order', `v${bundle.workOrderVersion} · rules v${bundle.rulesVersion} · library ${bundle.libraryRelease}`],
+    ['Boundary', `${bundle.boundary.writesRefused} write outside the module, blocked`],
+    [
+      'Work order',
+      <>
+        {mono(`v${bundle.workOrderVersion}`)} · rules {mono(`v${bundle.rulesVersion}`)} · library{' '}
+        {mono(bundle.libraryRelease)}
+      </>,
+    ],
   ]
 
   const send = async () => {
@@ -115,7 +134,7 @@ export function HandBack() {
               {rows.map(([k, v]) => (
                 <div key={k} className="contents">
                   <dt className="text-muted-foreground">{k}</dt>
-                  <dd className="font-mono">{v}</dd>
+                  <dd>{v}</dd>
                 </div>
               ))}
               <dt className="text-muted-foreground">Handover note</dt>
@@ -123,7 +142,7 @@ export function HandBack() {
                 {bundle.handoverNote.checked.length} checked · {bundle.handoverNote.notChecked.length} not checked
               </dd>
               <dt className="text-muted-foreground">Not sent</dt>
-              <dd>Your editor state, other files, anything outside {M4.owned}</dd>
+              <dd>Your editor state, other files, anything outside {mono(M4.owned)}</dd>
             </dl>
           </section>
 

@@ -51,8 +51,8 @@ function Tree({ nodes, depth = 0, base = '' }: { nodes: TreeNode[]; depth?: numb
           <Collapsible asChild key={n.name} defaultOpen={depth < 2 || n.open}>
             <li className="group/dir">
               <CollapsibleTrigger
-                className="flex h-8 w-full items-center gap-1.5 rounded-md pr-2 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                style={{ paddingLeft: 8 + depth * 14 }}
+                className="flex h-7 w-full items-center gap-1.5 rounded-md pr-2 text-ui outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                style={{ paddingLeft: 8 + depth * 12 }}
               >
                 <ChevronRight
                   aria-hidden="true"
@@ -82,8 +82,8 @@ function Tree({ nodes, depth = 0, base = '' }: { nodes: TreeNode[]; depth?: numb
                   ? openFile(base + n.name)
                   : notify(`${n.name} is outside this demo: only the refunds module and its tests are here.`)
               }
-              className="h-8 gap-1.5 py-0 pr-2 font-mono text-ui"
-              style={{ paddingLeft: 8 + depth * 14 + 20 }}
+              className="h-7 gap-1.5 py-0 pr-2 text-ui"
+              style={{ paddingLeft: 8 + depth * 12 + 20 }}
             >
               {/* Protected files come from the work order, the same list Gate 3 enforces. */}
               {matchesGlob(base + n.name, M4.protected) ? (
@@ -92,7 +92,11 @@ function Tree({ nodes, depth = 0, base = '' }: { nodes: TreeNode[]; depth?: numb
                 <File aria-hidden="true" className="size-3.5 text-muted-foreground" />
               )}
               <span className="flex-1 truncate">{n.name}</span>
-              {n.mark ? <span className="text-xs text-muted-foreground">{n.mark}</span> : null}
+              {n.mark ? (
+                <span title="Changed, not committed" className="font-mono text-label text-muted-foreground">
+                  {n.mark}
+                </span>
+              ) : null}
             </RowButton>
           </li>
         ),
@@ -120,12 +124,12 @@ export function Workspace({ className, onHide }: { className?: string; onHide: (
                 {s.live ? (
                   <span
                     aria-current="page"
-                    className="flex h-8 items-center gap-2.5 rounded-md bg-accent px-2.5 font-medium"
+                    className="flex h-8 items-center gap-2.5 rounded-md bg-accent px-2.5 text-ui font-medium"
                   >
                     <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-ok-foreground" />
                     <span className="flex flex-1 items-baseline gap-2.5">
                       <span className="flex-1 truncate">{s.name}</span>
-                      <span className="text-xs text-muted-foreground">{s.state}</span>
+                      <span className="text-xs font-normal text-muted-foreground">{s.state}</span>
                     </span>
                   </span>
                 ) : (
@@ -133,12 +137,12 @@ export function Workspace({ className, onHide }: { className?: string; onHide: (
                   <Link
                     to="/receipt/$mission/$module"
                     params={{ mission: 'm-booking', module: s.name.split(' ')[0] }}
-                    className="flex h-8 items-center gap-2.5 rounded-md px-2.5 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className="flex h-8 items-center gap-2.5 rounded-md px-2.5 text-ui outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
                   >
                     <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-dim" />
                     <span className="flex flex-1 items-baseline gap-2.5">
                       <span className="flex-1 truncate">{s.name}</span>
-                      <span className="text-xs text-muted-foreground">{s.state}</span>
+                      <span className="text-xs font-normal text-muted-foreground">{s.state}</span>
                     </span>
                   </Link>
                 )}
@@ -148,22 +152,22 @@ export function Workspace({ className, onHide }: { className?: string; onHide: (
         </Group>
 
         <Group title="Acceptance tests · locked" meta={`${passed} of ${M4.tests.length}`}>
-          <ul className="space-y-1.5 px-3">
+          <ul className="space-y-2 px-3 text-ui">
             {M4.tests.map((t) => (
-              <li key={t.name} className="flex gap-2 leading-5">
+              <li key={t.name} className="flex gap-2 leading-snug text-pretty">
                 {t.pass || fixed ? (
-                  <Check aria-label="passes" className="mt-0.5 size-4 shrink-0 text-ok-foreground" />
+                  <Check aria-label="passes" className="mt-0.5 size-3.5 shrink-0 text-ok-foreground" />
                 ) : (
-                  <X aria-label="fails" className="mt-0.5 size-4 shrink-0 text-destructive-foreground" />
+                  <X aria-label="fails" className="mt-0.5 size-3.5 shrink-0 text-destructive-foreground" />
                 )}
-                <span className={cn(!(t.pass || fixed) && 'font-medium')}>{t.name}</span>
+                <span className={cn(t.pass || fixed ? 'text-foreground-2' : 'text-foreground')}>{t.name}</span>
               </li>
             ))}
           </ul>
           <p className="mt-2.5 flex items-center gap-2 px-3 text-xs leading-5 text-muted-foreground">
-            <MailCheck aria-hidden="true" className="size-4 shrink-0" />
+            <MailCheck aria-hidden="true" className="size-3.5 shrink-0" />
             <span>
-              {M4.holdouts.deciding} hidden tests · run only by the factory
+              {M4.holdouts.deciding} hidden tests, run only by the factory
               <span className="sr-only">: you see the count, never the tests</span>
             </span>
           </p>
@@ -177,8 +181,11 @@ export function Workspace({ className, onHide }: { className?: string; onHide: (
       </ScrollArea>
 
       <footer className="flex items-center gap-2.5 p-3">
-        <PersonAvatar initials="OP" />
-        <span className="min-w-0 flex-1 truncate font-semibold">Operator</span>
+        <PersonAvatar initials="YO" />
+        <span className="flex min-w-0 flex-1 items-baseline gap-1.5 truncate">
+          <span className="font-medium">You</span>
+          <span className="text-xs text-muted-foreground">Operator</span>
+        </span>
         <Button
           variant="ghost"
           size="icon-sm"

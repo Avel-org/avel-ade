@@ -53,8 +53,9 @@ export function TerminalPane() {
     setCmd('')
   }
   return (
-    <div className="flex min-h-full flex-col p-3 font-mono text-ui leading-6">
-      <pre className="font-mono">
+    <div className="flex min-h-full flex-col px-4 py-3 font-mono text-ui leading-[1.7]">
+      {/* long lines wrap, so nothing runs under the fault rail at the edge */}
+      <pre className="font-mono break-words whitespace-pre-wrap">
         {lines.map((l, i) => (
           <div key={i + l.text} className={cn('relative pr-6', tone[l.tone])}>
             {l.text}
@@ -89,7 +90,7 @@ export function TerminalPane() {
           onChange={(e) => setCmd(e.target.value)}
           autoComplete="off"
           spellCheck={false}
-          placeholder="Type a command, e.g. git status"
+          placeholder="Run a command, like git status"
           className="min-w-0 flex-1 bg-transparent caret-term-foreground outline-none placeholder:text-term-dim"
         />
       </form>
@@ -277,7 +278,7 @@ export function PreflightPane() {
           the factory turning it off, and the row goes. */}
       {M4.holdouts.budget > 0 ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-2.5 text-xs">
-          <span className="min-w-0 flex-1 text-muted-foreground" aria-live="polite">
+          <span className="min-w-0 flex-1 text-pretty text-muted-foreground" aria-live="polite">
             {advisory.state === 'running'
               ? 'The factory is running the advisory hidden tests…'
               : advisory.state === 'pass'
@@ -309,8 +310,8 @@ export function LogPane() {
   return (
     <div className="p-3">
       <p className="mb-2 text-xs text-muted-foreground">
-        {M4.logEvents.toLocaleString('en-US')} events, newest first · head {M4.logHead} · append-only, sent whole on
-        hand back
+        <span className="tabular-nums">{M4.logEvents.toLocaleString('en-US')}</span> events · newest first · head{' '}
+        <span className="font-mono">{M4.logHead}</span> · append-only, sent in full at hand back
       </p>
       <Table>
         <tbody>

@@ -3,7 +3,6 @@ import { useState } from 'react'
 
 import { FACTORY_CONTRACT } from '@/contract/factory'
 import { AgentMark } from '@/components/brand/avatar'
-import { ProviderIcon } from '@/components/brand/provider-icon'
 import { Button } from '@/components/ui/button'
 import { CodeView } from '@/features/editor/code-view'
 import { Kbd } from '@/components/ui/kbd'
@@ -146,14 +145,9 @@ export function Settings({
                     <Row
                       as="li"
                       key={a.name}
-                      lead={<AgentMark tool={'tool' in a ? a.tool : undefined} size={28} />}
+                      lead={<AgentMark tool={'tool' in a && a.tool ? a.tool : a.name} size={28} />}
                       label={a.name}
-                      hint={
-                        <span className="flex items-center gap-1.5 truncate">
-                          <ProviderIcon tool={'tool' in a && a.tool ? a.tool : a.name} size={12} />
-                          {a.via}
-                        </span>
-                      }
+                      hint={<span className="block truncate">{a.via}</span>}
                     >
                       {a.role === 'Set up' ? (
                         <Button size="sm" onClick={() => setAdding(a.name)}>

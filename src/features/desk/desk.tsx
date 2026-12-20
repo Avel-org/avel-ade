@@ -24,7 +24,7 @@ import { NeedsDrawer } from './needs-drawer'
 import { type NeedGo, needsOf } from './needs'
 import { Palette } from './palette'
 import { Settings } from '@/features/settings/settings'
-import { DeskChips } from './desk-chips'
+import { composerParts, DeskChips } from './desk-chips'
 import { TopBar } from './top-bar'
 import { Workspace } from './workspace'
 
@@ -191,7 +191,7 @@ function DeskLayout({
                 run={run}
                 presence={presence}
                 onDecide={decide}
-                chips={chips}
+                parts={composerParts(waitingCount)}
               />
               {handle('agent', 'right', 'agent')}
             </div>

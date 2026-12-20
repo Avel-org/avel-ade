@@ -26,7 +26,10 @@ it('pre-flight fails while the locked test fails, and hand back waits for it', a
   expect(screen.queryByRole('button', { name: 'Hand back' })).toBeNull()
   await command(/Hand back/)
   const sheet = await screen.findByRole('dialog', { name: /Hand back M4/ })
-  expect(within(sheet).getByText('3f2c91e on m4-refunds')).toBeTruthy()
+  // the commit and branch are set in mono inside the row, so match the row's whole text
+  expect(
+    within(sheet).getByText((_, el) => el?.tagName === 'DD' && el.textContent === '3f2c91e on m4-refunds'),
+  ).toBeTruthy()
   expect((within(sheet).getByRole('button', { name: 'Hand back…' }) as HTMLButtonElement).disabled).toBe(true)
 })
 

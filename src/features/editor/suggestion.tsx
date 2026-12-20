@@ -13,7 +13,7 @@ function Rocker({ side, onFlip }: { side: Side; onFlip: () => void }) {
       aria-checked={side === 'new'}
       aria-label="Show the suggestion (on) or the code underneath (off)"
       onClick={onFlip}
-      className="inline-flex shrink-0 rounded-md bg-well p-0.5 font-mono text-xs shadow-inset outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="inline-flex shrink-0 rounded-md bg-well p-0.5 text-xs shadow-inset outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       {(['old', 'new'] as const).map((s) => (
         <span
@@ -23,7 +23,7 @@ function Rocker({ side, onFlip }: { side: Side; onFlip: () => void }) {
             side === s ? 'bg-slider text-foreground shadow-key' : 'text-muted-foreground',
           )}
         >
-          {s}
+          {s === 'old' ? 'Before' : 'After'}
         </span>
       ))}
     </button>
@@ -56,14 +56,17 @@ export function SuggestionCloud({
       <div className="flex w-fit max-w-full min-w-0 items-center gap-2.5 rounded-lg bg-popover py-1 pr-1 pl-1.5 shadow-popover">
         <Rocker side={side} onFlip={onFlip} />
         <p className="min-w-0 flex-1 truncate text-ui text-foreground-2">
-          <b className="font-semibold text-foreground">{who}’s idea:</b> {summary}
-          <span className="sr-only"> ({lines} lines)</span>
+          <b className="font-medium text-foreground">{who}</b> suggests {summary}
         </p>
+        <span className="shrink-0 font-mono text-label text-muted-foreground tabular-nums">
+          +{lines} −{lines}
+        </span>
         <Button size="sm" variant="ghost" onClick={onReject}>
           Reject
         </Button>
         <Button size="sm" variant="primary" onClick={onAccept}>
-          Accept <Kbd className="bg-primary-foreground/15 text-primary-foreground shadow-none">Ctrl↵</Kbd>
+          Accept
+          <Kbd className="border-primary-foreground/25 text-primary-foreground/80">Ctrl ↵</Kbd>
         </Button>
       </div>
     </fieldset>

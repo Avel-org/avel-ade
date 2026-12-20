@@ -79,7 +79,7 @@ it("the advisor's review is a block in the stream, opened in place", async () =>
   await open('/missions/m-booking/M4')
   const review = await screen.findByRole('listitem', { name: 'Brennan’s review' })
   expect(within(review).getByText(/agrees with the fix · 1 suggestion/)).toBeTruthy()
-  fireEvent.click(within(review).getByRole('button', { name: 'Show the review' }))
+  fireEvent.click(within(review).getByRole('button', { name: 'Show review' }))
   expect(await within(review).findByRole('button', { name: 'Take it' })).toBeTruthy()
 })
 

@@ -141,8 +141,8 @@ export function Palette({
                 <CommandItem value="toggle output panel" onSelect={run(() => onToggle('output'))}>
                   <PanelBottom /> Output panel
                 </CommandItem>
-                <CommandItem value="toggle agent pane" onSelect={run(() => onToggle('agent'))}>
-                  <PanelRight /> Agent pane
+                <CommandItem value="toggle agent stream" onSelect={run(() => onToggle('agent'))}>
+                  <PanelRight /> Agent
                 </CommandItem>
                 <CommandItem value="only the code focus" onSelect={run(desk.toggleFocus)}>
                   <Scan /> Only the code

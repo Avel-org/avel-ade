@@ -127,7 +127,10 @@ export function AgentKeypad({
               <span className="grid size-6 place-items-center rounded-full border border-dashed border-input">
                 <ProviderIcon tool={a.name} size={12} />
               </span>
-              <span className="w-full truncate font-medium text-foreground">{a.name}</span>
+              {/* two lines at most, so a long name like "Any ACP agent" reads whole instead of cutting off */}
+              <span className="line-clamp-2 w-full leading-tight font-medium text-balance break-words text-foreground">
+                {a.name}
+              </span>
               <span className="text-xs">set up…</span>
             </button>
           ))}

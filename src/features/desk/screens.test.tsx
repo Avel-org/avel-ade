@@ -85,7 +85,7 @@ it('swaps who drives and who advises', async () => {
 
 it('takes the advisor’s suggestion, and can undo it', async () => {
   await open()
-  fireEvent.click(screen.getByRole('button', { name: 'Show the review' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Show review' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Take it' }))
   expect(await screen.findByText('Sent to Iyo.')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Undo' }))

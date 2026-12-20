@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import { AdvisorReview } from './advisor'
 import { AgentPlan } from './agent-plan'
 import { AgentFailed, NoAgents, Recovering } from './agent-states'
-import { Composer } from './composer'
+import { Composer, type ComposerParts } from './composer'
 import type { Presence } from './presence'
 import type { AgentRun, Choice } from './use-agent-run'
 
@@ -59,7 +59,7 @@ function Entry({
       <span aria-hidden="true" className="mt-1 flex size-4 shrink-0 items-center justify-center text-muted-foreground">
         {icon}
       </span>
-      <div className="min-w-0 flex-1 space-y-2 text-ui leading-6">
+      <div className="min-w-0 flex-1 space-y-2 text-ui leading-relaxed">
         {title || meta || source ? (
           <p className="flex min-w-0 items-baseline gap-2">
             {title ? <span className="font-medium">{title}</span> : null}
@@ -119,24 +119,25 @@ function Boundary() {
     <Entry
       label="Boundary"
       icon={<ShieldCheck className="size-4" />}
-      title="Refused an edit outside the module"
+      title="Blocked a write outside the module"
       meta={M4.boundary.at}
     >
       <p>
-        {roles.driver} tried to edit <span className="font-mono">{M4.boundary.file}</span>. {M4.boundary.why}
+        {roles.driver} tried to change <span className="font-mono text-xs">{M4.boundary.file}</span>, which this module
+        doesn’t own. {M4.boundary.why}
       </p>
       {boundary === 'open' ? (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={() => setBoundary('kept')}>
-            Keep it refused
+            Keep blocked
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setBoundary('allowed')}>
-            Let it read that file
+            Allow read-only
           </Button>
         </div>
       ) : (
         <p className="text-muted-foreground">
-          {boundary === 'kept' ? 'Kept refused.' : 'Allowed to read that one file, once.'}
+          {boundary === 'kept' ? 'Kept blocked.' : 'Allowed to read this file, once.'}
         </p>
       )}
     </Entry>
@@ -202,13 +203,13 @@ function Review() {
     <Entry
       label={`${roles.advisor}’s review`}
       icon={<Eye className="size-4" />}
-      title={`${roles.advisor} reviewed the fix`}
+      title={`Review from ${roles.advisor}`}
       meta={`${r.verdict.toLowerCase()} · ${suggests} suggestion${suggests === 1 ? '' : 's'}`}
     >
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger asChild>
           <Button variant="link" size="inline" className="text-xs text-muted-foreground">
-            {open ? 'Hide the review' : 'Show the review'}
+            {open ? 'Hide review' : 'Show review'}
           </Button>
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-3">
@@ -221,14 +222,14 @@ function Review() {
 
 /**
  * The agent, as Warp shows it: a stream of blocks in the middle of the window (what you asked, what it did, each run
- * and check marked local or factory-signed) and one input at the bottom, with the chips under it (`chips`).
+ * and check marked local or factory-signed) and one input at the bottom, a block of its own (`parts` fills its chips).
  */
 export function AgentStream({
   mode,
   run,
   presence,
   onDecide,
-  chips,
+  parts,
   className,
 }: {
   mode: Mode
@@ -236,18 +237,28 @@ export function AgentStream({
   /** what the driver is doing, in words */
   presence: Presence
   onDecide: (c: Choice) => void
-  /** the row under the input: mode, who you're talking to, branch, checks, what needs you */
-  chips: React.ReactNode
+  /** the input's chips: where your words land, mode and agent, checks and what needs you */
+  parts: ComposerParts
   className?: string
 }) {
   const { demo, roles, agents, preflight } = useDesk()
   const driving = mode === 'agent'
-  // Like Warp, the stream opens at its latest block, and follows when a new one lands.
+  // Like Warp, the stream opens at its latest block, and follows when a new one lands: gliding there, and only if
+  // you were already near the bottom, so reading further up is never yanked away.
   const end = useRef<HTMLDivElement>(null)
+  const opened = useRef(false)
   useEffect(() => {
     // Scroll this column only: scrollIntoView would nudge the page's other scrollable parts too.
     const view = end.current?.closest('[data-slot="scroll-area-viewport"]')
-    if (view) view.scrollTop = view.scrollHeight
+    if (!view) return
+    const near = view.scrollHeight - view.scrollTop - view.clientHeight < 160
+    if (!opened.current) {
+      opened.current = true
+      view.scrollTop = view.scrollHeight
+    } else if (near) {
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+      view.scrollTo?.({ top: view.scrollHeight, behavior: still ? 'auto' : 'smooth' })
+    }
   }, [mode, preflight.state, demo])
   const recovering = demo === 'recovering'
   const driver = roles.driver
@@ -305,7 +316,7 @@ export function AgentStream({
       )}
       <Composer
         placeholder={driving ? `Tell ${driver} what to change` : `Ask ${driver} about this module`}
-        chips={chips}
+        parts={parts}
       />
     </section>
   )

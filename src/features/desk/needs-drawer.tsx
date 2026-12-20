@@ -39,9 +39,7 @@ export function NeedsDrawer({ items, onGo }: { items: NeedItem[]; onGo: (go: Nee
       <SheetContent aria-describedby="needs-desc" className="w-[min(420px,calc(100vw-1rem))]">
         <SheetHeader>
           <SheetTitle>Needs you</SheetTitle>
-          <SheetDescription id="needs-desc">
-            {MISSIONS[0].name}. Answer where each one is; this list only points.
-          </SheetDescription>
+          <SheetDescription id="needs-desc">{MISSIONS[0].name} · each item opens where you answer it.</SheetDescription>
         </SheetHeader>
         <div className="px-4">
           <ToggleGroup

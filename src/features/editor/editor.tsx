@@ -1,4 +1,4 @@
-import { ExternalLink, Lock, X } from 'lucide-react'
+import { ExternalLink, File as FileIcon, FileCode2, FlaskConical, Lock, X } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 
 import { CodeView } from './code-view'
@@ -16,6 +16,13 @@ import { AT, NEW, swap, WINDOW } from './fix'
 import { LogPane, PreflightPane, ProblemsPane, TerminalPane, TestsPane } from './output-panes'
 
 const name = (path: string) => path.slice(path.lastIndexOf('/') + 1)
+
+/** A file's kind in its tab: code, a test, or anything else. Shape, not colour, tells them apart. */
+function FileGlyph({ path }: { path: string }) {
+  const n = name(path)
+  const Icon = /\.(spec|test)\./.test(n) ? FlaskConical : /\.[cm]?[jt]sx?$/.test(n) ? FileCode2 : FileIcon
+  return <Icon aria-hidden="true" className="size-3.5 text-muted-foreground" />
+}
 
 const OUTPUT: { id: OutputTab; label: string }[] = [
   { id: 'terminal', label: 'Terminal' },
@@ -66,9 +73,15 @@ export function Editor({
             {tabs.map((path) => {
               const f = FILES.find((x) => x.path === path)
               return (
-                <TabsTrigger key={path} value={path} title={path} className="px-4 font-mono text-ui">
+                <TabsTrigger key={path} value={path} title={path} className="gap-2 px-4 text-ui">
+                  <FileGlyph path={path} />
                   {name(path)}
-                  {path === WINDOW && (fixed || pairing) ? <span className="text-muted-foreground">M</span> : null}
+                  {path === WINDOW && (fixed || pairing) ? (
+                    <span title="Changed, not committed" className="flex items-center">
+                      <span aria-hidden="true" className="size-1.5 rounded-full bg-foreground-2" />
+                      <span className="sr-only">changed</span>
+                    </span>
+                  ) : null}
                   {f?.locked ? (
                     <span
                       title="Locked: the factory's acceptance test, read only"
@@ -82,7 +95,11 @@ export function Editor({
               )
             })}
           </TabsList>
-          <div className="flex items-center gap-1">
+          <div className="flex min-w-0 items-center gap-2 pl-4">
+            {/* where the open file lives, as a quiet path: the tab shows only its name */}
+            <span className="truncate font-mono text-label text-muted-foreground max-lg:hidden">
+              {active.slice(0, active.lastIndexOf('/') + 1)}
+            </span>
             <Button
               variant="ghost"
               size="icon-sm"
@@ -122,7 +139,7 @@ export function Editor({
                         node: (
                           <SuggestionCloud
                             who="Iyo"
-                            summary="compare exact times, not calendar days."
+                            summary="comparing exact times instead of calendar days"
                             lines={2}
                             side={side}
                             onFlip={() => setSide((s) => (s === 'new' ? 'old' : 'new'))}
