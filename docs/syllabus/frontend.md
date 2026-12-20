@@ -59,7 +59,7 @@ demo data) is done once per feature, as each backend module lands.
 | 6   | handback                                    | `features/handback`                                                   |
 | 7   | settings                                    | `features/settings`                                                   |
 | 8   | lease                                       | `features/lease`                                                      |
-| 9   | glass and themes                            | `features/glass`, `features/themes`                                   |
+| 9   | backdrop and themes                         | `features/glass`, `features/themes`                                   |
 | 10  | The contract                                | `src/contract`                                                        |
 | 11  | Moving off demo data                        | `src/demo` → `src/engine`                                             |
 | 12  | The Tauri shell                             | `src-tauri` (to come)                                                 |
@@ -314,26 +314,44 @@ work moves without fights.
 
 ---
 
-## Lesson 9. glass and themes
+## Lesson 9. backdrop and themes
 
-**What it is.** 14 themes, glass and frost panels over wallpapers, the Motion setting, lamps and the start backdrop.
+**What it is.** 14 themes; the backdrop (Background: Solid or Image, one image under the whole window, with Fit the
+theme and your own image); the Motion setting, lamps and the start backdrop.
 
-**Why it's needed.** Builders look at this all day. Readability must hold on every wallpaper and theme, which is why
-glass values are precomputed, not guessed.
+**Why it's needed.** Builders look at this all day. Readability must hold on every image and theme, which is why the
+overlay over the image is solved, not chosen by eye.
 
-**Read first.** `frontend-modules.md` → glass and themes; `src/features/glass/glass.ts` (the targets).
+**Read first.** `frontend-modules.md` → glass and themes; `src/features/glass/glass.ts` (the idea and the constants),
+`contrast.ts` (the solver), `use-glass.ts` (`needFor`, `lookFor`, `fitTheme`).
 
-**Approach.** Glass values come from the precomputed table (`npm run glass`); a test fails when it's stale. Light and
-dark are one tone each; parts stand out by hairline and shadow, not a second grey.
+**Approach.** A theme is a few colours and one picture. One overlay of the theme's background sits on the image; its
+strength is the weakest at which body text keeps 7:1 and every other text colour 4.5:1 over the image's brightest and
+darkest parts, toning the image first when that lets the overlay be weaker. The built-in images are solved ahead of
+time (`npm run glass`; a test fails when the table is stale); your own image is measured on the device by the same
+solver. Panels don't paint: lines, keys and wells are the text colour at low alpha. The strength slider stops where the
+solver says. Light and dark are one tone each; parts stand out by hairline and shadow, not a second grey.
 
 **Expected failures.**
 
-| What goes wrong                             | Why                                                | Catch it with                                   |
-| ------------------------------------------- | -------------------------------------------------- | ----------------------------------------------- |
-| Text unreadable on one wallpaper            | A new wallpaper added without rebuilding the table | The glass table test; screenshots per wallpaper |
-| Code colours fail contrast in a light theme | A syntax colour picked by eye                      | Each `--syn-*` at least 4.5:1; a contrast check |
-| A lamp pulses                               | An animation added for attention                   | No pulse anywhere; `motion.test.ts`             |
-| A brand mark used as decoration             | Provider icons used outside naming the tool        | Marks only name the tool or model               |
+| What goes wrong                             | Why                                                 | Catch it with                                         |
+| ------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------- |
+| Text unreadable on one image                | A new image or colour added without rebuilding      | The backdrop table test; screenshots per image        |
+| A colour in the solver differs from the CSS | `OWN_INKS` or `TEXT_COLOURS` not updated with it    | `glass.test.ts` compares them with `app.css`          |
+| A panel paints over the image               | A solid `bg-*` on a surface instead of a text alpha | Screenshots with the image on; the backdrop CSS rules |
+| Fit picks High contrast                     | The lowest overlay wins without the exclusion       | `glass.test.ts`                                       |
+| Code colours fail contrast                  | A syntax colour picked by eye                       | Each `--syn-*` at least 4.5:1; the solver's inks      |
+| A lamp pulses                               | An animation added for attention                    | No pulse anywhere; `motion.test.ts`                   |
+| A brand mark used as decoration             | Provider icons used outside naming the tool         | Marks only name the tool or model                     |
+
+**Done when.** Every theme passes the backdrop table test and contrast checks; the solved colours equal `app.css`;
+screenshots look right with the image on and off.
+
+------------------------------------------- | -------------------------------------------------- | ----------------------------------------------- |
+| Text unreadable on one wallpaper | A new wallpaper added without rebuilding the table | The glass table test; screenshots per wallpaper |
+| Code colours fail contrast in a light theme | A syntax colour picked by eye | Each `--syn-*` at least 4.5:1; a contrast check |
+| A lamp pulses | An animation added for attention | No pulse anywhere; `motion.test.ts` |
+| A brand mark used as decoration | Provider icons used outside naming the tool | Marks only name the tool or model |
 
 **Done when.** Every theme passes the glass table test and contrast checks; screenshots look right.
 

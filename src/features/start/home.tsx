@@ -73,7 +73,7 @@ function MissionsLoading() {
     <StartCard aria-busy="true" aria-label="Loading your missions" className="space-y-4 p-5">
       <Skeleton className="h-5 w-48" />
       {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="flex items-center gap-4 border-t border-line-row pt-4">
+        <div key={i} className="flex items-center gap-4 pt-4">
           <Skeleton className="h-6 w-9" />
           <Skeleton className="h-4 flex-1" />
           <Skeleton className="h-2 w-16" />

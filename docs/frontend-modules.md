@@ -68,17 +68,17 @@ out when it would be empty.
 1. `components/`, `lib/` and `demo/` never import a feature.
 2. Other features reach the desk only through `features/desk/desk-context.tsx`.
 3. Route files hold no UI beyond calling one feature component.
-4. Only `start/device.ts` knows how "signed in" is stored. Only `glass/` reads the glass table. Only `themes/` writes
+4. Only `start/device.ts` knows how "signed in" is stored. Only `glass/` reads the backdrop table. Only `themes/` writes
    `data-theme`.
 
 **State.** Choose the smallest home:
 
-| Where           | For                                                                                         |
-| --------------- | ------------------------------------------------------------------------------------------- |
-| The URL         | What a link should reopen: `?mode=`, `?demo=`, the mission and module                       |
-| `useDesk()`     | What several parts of the desk share: open files, output tab, sheets, roles, commit, runs   |
-| Component state | What one part needs: a form's text, a menu, a step in a short flow                          |
-| `localStorage`  | Per-device look only: theme, glass, layout. Wrapped in try/catch; moves to `settings` later |
+| Where           | For                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| The URL         | What a link should reopen: `?mode=`, `?demo=`, the mission and module                            |
+| `useDesk()`     | What several parts of the desk share: open files, output tab, sheets, roles, commit, runs        |
+| Component state | What one part needs: a form's text, a menu, a step in a short flow                               |
+| `localStorage`  | Per-device look only: theme, background, layout. Wrapped in try/catch; moves to `settings` later |
 
 Never keep a secret, a token or hidden-test content anywhere in the app.
 
@@ -92,8 +92,15 @@ hand. Values that change shown as numbers use tabular figures.
   No hex in components, except the receipt's paper inks, which don't follow the theme on purpose.
 - **The accent rule.** The needs colour (`ring-needs`, `variant="needs"`, `text-needs-foreground`) means "waiting on
   you" and nothing else. `src/accent.test.ts` lists every file allowed to use it, with the reason.
-- **Glass.** A surface says what it is with `data-glass-surface="clear" | "frost"` and the table does the rest. Never
-  set a surface's opacity by hand.
+- **Backdrop.** With Background: Image, one image lies under the whole window, under one overlay of the theme's
+  background whose strength is solved so body text keeps 7:1 and every other text colour 4.5:1. Panels don't paint:
+  their lines, keys, wells, hover and selection are the text colour at low alpha. Menus, popovers, sheets and the
+  palette stay solid. A surface marks itself with `data-glass-surface`; never give it its own opacity or colour.
+  Run `npm run glass` after changing any theme, image, text or code colour, or backdrop constant.
+- **Hairlines** (after Warp). A line only where an edge does work: a dock's edge against the code, above the composer,
+  the editor/output split, a sheet's header and footer. No lines between rows, under tab strips or around footers:
+  group with space or a faint tint. Lines are `border-line-row`, never `border-border`. `src/hairlines.test.ts` holds
+  each file to its count.
 - **Theme hooks.** Themes style through attributes, not class names: `data-slot` (`panel`, `panel-header`, `lcd`, `led`,
   `badge`, `input`), `data-variant` on buttons, `data-role="send"`, `data-state` on LEDs.
 - **Primitives.** Features are built from `components/ui`, never from raw controls: `Button` (with `loading`, and the
@@ -128,8 +135,8 @@ hand. Values that change shown as numbers use tabular figures.
 
 **Accessibility.** Every control has a visible or programmatic name; icon buttons have `aria-label`. Live results use
 `aria-live="polite"` or `role="status"`; what stops the work uses `role="alert"`. Dialogs trap focus and Cancel comes
-first. Keyboard reaches everything; Ctrl+K reaches every command. `prefers-reduced-motion` stops the drift, the sweep,
-the breathing row and the beam. oxlint's jsx-a11y rules run in `npm run check`.
+first. Keyboard reaches everything; Ctrl+K reaches every command. `prefers-reduced-motion` stops the sweep, the breathing
+row and the beam. oxlint's jsx-a11y rules run in `npm run check`.
 
 **Copy.** Plain words, the person's point of view, one idea per line. Never "verified" from the ADE: only a receipt says
 that. Say what will happen before it happens, and what can't be undone.
@@ -161,8 +168,16 @@ Everything before the desk.
 
 ### desk
 
-The shell around one module: layout, top bar (mode, Focus, pre-flight, hand back), workspace sidebar, status bar,
+The shell around one module: layout, top bar (mode, the docks, one next-step key), workspace sidebar, status bar,
 command palette, desk-wide banners, and `desk-context.tsx`.
+
+**The desk is a stage.** The code is in the middle; around it are docks that open, close and resize from their own
+edge: the workspace (Ctrl+B) on the left, the agent (Ctrl+Alt+B) on the right, the output panel (Ctrl+J) under the
+code. Ctrl+\ shows only the code, and Esc leaves. Each edge is a window splitter (`components/ui/resize-handle.tsx`):
+drag it, or Tab to it and use the arrows; sizes are kept on this device (`use-layout.ts`). The top bar carries the four
+dock toggles and one next-step key: Run pre-flight until it passes, then Hand back (the palette opens Hand back any
+time). New chrome goes into a dock, the palette or an existing bar, never a new bar: `desk.test.tsx` counts the bars
+(`data-bar`) against a budget of three, four with the output panel open.
 
 - **Engine:** `session.current`, `session.subscribe` (live events), `lease.setMode`, `files.tree`.
 - **States** (each visible with `?demo=`): `lease-lost`, `offline` (hand back then fails safely: nothing sent, Try
@@ -171,7 +186,7 @@ command palette, desk-wide banners, and `desk-context.tsx`.
   fail: nothing was checked). Banners can't be dismissed; they go when the state does. The practice mission has its own
   banner.
 - **Narrow windows:** under 1100 px the workspace and the agent float over the editor, one at a time (opening one
-  closes the other), nearly solid under glass; the top bar drops the project name; the status bar and Missions drop
+  closes the other), solid over a background image; the top bar drops the project name; the status bar and Missions drop
   their least-needed parts. The desktop app's smallest window is meant to be 900 × 600.
 - **Screens:** the YOU lamp in the status bar (lit, in the accent, only while something here waits on you) and its
   Needs you drawer: Needs you, In progress and Closed, for this module, this mission or all (`needs.ts`,
@@ -225,12 +240,13 @@ The agent pane.
 
 ### settings
 
-- **Screens:** Appearance (theme with its test panel, Motion: Live, Subtle or Still, and panels: Solid, Glass or
-  Frost), Coding agents (set up, add, test, and what agents can reach: their own account, the owned files, protected files read only, AVEL's tools, not the factory), This device (devices, sign out, revoke),
+- **Screens:** Appearance (theme with its test panel, Motion: Live, Subtle or Still, and Background: Solid or
+  Image), Coding agents (set up, add, test, and what agents can reach: their own account, the owned files, protected files read only, AVEL's tools, not the factory), This device (devices, sign out, revoke),
   Shortcuts (grouped: Find, Panels, Editing), settings.json (read only).
 - **Layout:** every tab is built from two parts in `settings/parts.tsx`: a `Group` (an optional small heading and line,
-  then its rows in one framed list) and a `Row` (label and hint on the left, the control on the right). The wallpaper,
-  dim and blur appear only once the panels are Glass or Frost; wallpapers are picked from thumbnails.
+  then its rows in one framed list) and a `Row` (label and hint on the left, the control on the right). The image, its
+  strength and Fit the theme appear only once the background is Image; images are picked from thumbnails, or your own
+  with Use your own image….
 - **Engine:** `settings.get`, `settings.set`, `agents.add`, `agents.test`, `auth.devices`, `auth.revoke`,
   `auth.signOut`.
 - **Rules:** an agent can't be added until its test passes. No key or password field anywhere: agents sign in with their
@@ -243,12 +259,17 @@ The agent pane.
 
 ### glass and themes
 
-- **Glass:** `glassFor()` looks up the precomputed table by wallpaper, theme and dim step. `npm run glass` rebuilds it;
-  a test fails when it's stale.
+- **Backdrop:** `glass/contrast.ts` is the solver, shared by the app and `scripts/glass/`: for each text colour it finds
+  the weakest overlay of the theme's background that keeps it readable over the brightest and darkest parts of the
+  image, trying the gentlest tone of the image first. `needFor()` looks the answer up for a built-in image (the table
+  `npm run glass` builds; a test fails when it's stale), or solves your own image on this device, measured at 240 px
+  wide. `lookFor()` turns it into the overlay in use: the image strength never goes past what the text allows, and the
+  slider says so. `fitTheme()` picks the theme that shows the most of the image with its text readable, never High
+  contrast; close calls go to your current light or dark, then to the background nearest the image. Paper and
+  Datasheet can't reach full contrast over the bright images; Settings says so.
 - **Motion:** `src/lib/motion.ts` puts the setting on `<html>` as `data-motion`. Live moves everything; Subtle stops
-  what moves in the background (Signal's drift and sweep, the breathing row, the A's idle settle and the working shuttle) and keeps
+  what moves in the background (Signal's sweep, the breathing row, the A's idle settle and the working shuttle) and keeps
   changes of state, with panels fading in place instead of travelling; Still stops everything, as the system's reduce motion does (which always wins).
-- **Frost:** glass with every panel at the frosted panels' opacity from the table: only ever more readable.
 - **AVEL light and dark are one tone each**: one cool near-white (`#FAFBFC`) or one deep graphite (`#0F1216`) for the page,
   panels, keys and wells alike. Parts stand up or sink in by their hairline and shadow (`--depth-*`), never by a second
   grey; only a state (hover, selected, the current line) takes a tint. Light themes' code colours (`--syn-*`) are each at
@@ -272,11 +293,11 @@ The agent pane.
   something. All motion is CSS, so Subtle drops the blink and reading and Still keeps only the pose. Below 24 px the
   top is left off. People keep their initials, so a person and an agent never look alike.
 - **The start backdrop** (`features/start/backdrop.tsx`): behind sign in, Missions, take a module and receipts, in
-  themes without glass: a dot grid fading to the edges, a blueprint of the A (its construction lines and real
+  themes without a background image: a dot grid fading to the edges, a blueprint of the A (its construction lines and real
   measurements) that draws itself in once in the bottom corner, and keycaps drifting in the margins. Ink at a few percent, CSS motion, still under the
   Motion setting's Subtle and Still.
-- **Themes:** 14 themes. Signal dark and light are the second default: their own wallpaper, glass on, a drifting band
-  of light tinted to the time of day, a lit selected tab, porcelain panels in light, and the beam on states.
+- **Themes:** 14 themes. Signal dark and light are the second default: their own image (Signal Lines) turned on, a lit
+  selected tab, porcelain panels in light, and the beam on states.
 
 ### The presence
 
@@ -298,7 +319,7 @@ How AVEL shows what the agent is doing (`components/presence.tsx`). Two drawings
 Both are dark instruments in every theme, like the terminal, and use only the theme's tokens. Motion follows the
 Motion setting. Ideas taken from the MIOSA study (Dec 2026) and redrawn in AVEL's instrument look: the presence and its
 pill, the keypad picker, the YOU lamp and its drawer, empty states that say what the thing is, the theme test panel,
-the Motion setting and the Solid, Glass or Frost choice. Left out on purpose: a microphone that's always on, errors
+the Motion setting and the Solid or Image background. Left out on purpose: a microphone that's always on, errors
 laid over the work, free opacity sliders, agent brand colours, estimated costs and automatic permissions.
 
 ## 6. Every screen, and what feeds it
@@ -352,7 +373,7 @@ The plan, when the engine's API exists (backend build order step 9):
 
 **Known look issues:** function names are coloured like other names (Monaco's TypeScript colouring can't tell them
 apart); in Agent drives the code can show uncoloured for a moment on first load; Monaco's sticky scroll is off because
-its header has no background of its own on glass.
+its header has no background of its own over a background image.
 
 ## 8. Testing and checks
 
@@ -364,7 +385,10 @@ its header has no background of its own on glass.
 | `motion.test.ts`       | No raw timings: every transition uses the motion tokens                                       |
 | `primitives.test.ts`   | Features use `components/ui`, not raw controls; text sizes come from the type scale           |
 | `alignment.test.ts`    | Every factory-facing feature is mapped; shared shapes live only in `src/contract`             |
-| Glass table test       | The precomputed table matches its inputs                                                      |
+| Backdrop table test    | The precomputed table matches its inputs                                                      |
+| `glass.test.ts`        | The pinned answer, the strength cap, Fit the theme, and the solved colours equal `app.css`    |
+| `hairlines.test.ts`    | A one-sided line only where an edge does work, each file held to its count                    |
+| Bar budget             | The desk has at most three bars (four with the output panel open)                             |
 | oxlint (jsx-a11y)      | Names, roles and labels                                                                       |
 | Alignment measurement  | `.claude/skills/alignment/measure.js` on Signal dark and light at 2x: no MEDIUM findings left |
 | Screenshots            | Signal dark and light, and one other theme, for every screen a change touches                 |

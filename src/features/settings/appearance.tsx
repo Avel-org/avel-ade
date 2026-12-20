@@ -9,7 +9,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Well } from '@/components/ui/well'
 import type { GlassSettings } from '@/features/glass/glass'
 import { GlassControls } from '@/features/glass/glass-controls'
-import type { GlassLook } from '@/features/glass/use-glass'
+import type { GlassLook, GlassTools } from '@/features/glass/use-glass'
 import { THEMES, type ThemeChoice } from '@/features/themes/themes'
 import { type Motion, MOTIONS, readMotion, setMotion, useMotion } from '@/lib/motion'
 
@@ -58,19 +58,21 @@ function TestPanel() {
   )
 }
 
-/** Settings › Appearance: the theme with its test panel, how much moves, and the panels (solid, glass or frost). */
+/** Settings › Appearance: the theme with its test panel, how much moves, and the background (solid or an image). */
 export function Appearance({
   theme,
   onTheme,
   glass,
   onGlass,
   glassLook,
+  glassTools,
 }: {
   theme: ThemeChoice
   onTheme: (t: ThemeChoice) => void
   glass: GlassSettings
   onGlass: (patch: Partial<GlassSettings>) => void
   glassLook: GlassLook
+  glassTools: GlassTools
 }) {
   const [motion, setChoice] = useState<Motion>(readMotion)
   const effective = useMotion()
@@ -133,7 +135,7 @@ export function Appearance({
         </Row>
       </Group>
 
-      <GlassControls glass={glass} onGlass={onGlass} look={glassLook} />
+      <GlassControls glass={glass} onGlass={onGlass} look={glassLook} tools={glassTools} onTheme={onTheme} />
     </div>
   )
 }

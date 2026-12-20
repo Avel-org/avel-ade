@@ -12,7 +12,7 @@ export function Panel({
 }: React.ComponentProps<'section'> & { heading: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <section data-slot="panel" className={cn('flex min-h-0 flex-col bg-card', className)} {...props}>
-      <header data-slot="panel-header" className="flex h-10 shrink-0 items-center gap-2 border-b border-line-row px-3">
+      <header data-slot="panel-header" className="flex h-10 shrink-0 items-center gap-2 px-3">
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{heading}</h2>
         {actions}
       </header>

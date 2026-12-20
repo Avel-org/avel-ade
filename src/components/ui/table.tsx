@@ -13,7 +13,7 @@ function TableHeaderRow({ className, ...props }: React.ComponentProps<'tr'>) {
   return (
     <tr
       className={cn(
-        'tracking-label border-t border-line-row text-left font-mono text-label text-muted-foreground uppercase',
+        'tracking-label border-b border-line-row text-left font-mono text-label text-muted-foreground uppercase',
         className,
       )}
       {...props}

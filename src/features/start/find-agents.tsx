@@ -40,7 +40,7 @@ export function FindAgents() {
             AVEL works with the agents you already use, each signed in with its own tool.
           </p>
         </div>
-        <ul aria-live="polite" className="divide-y divide-line-row">
+        <ul aria-live="polite">
           {DETECTED.map((d, i) => {
             const state = i < checked ? (d.version ? 'found' : 'missing') : i === checked ? 'looking' : 'waiting'
             return (

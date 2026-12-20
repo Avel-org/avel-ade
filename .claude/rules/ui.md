@@ -13,6 +13,10 @@ paths:
   (12), `text-ui` (13), `text-sm` (14) and up. `src/primitives.test.ts` checks both and lists the few exceptions.
 - Every icon-only button has an accessible name (`aria-label`), and decorative icons are `aria-hidden`.
 - Status is never shown by colour alone: there's always text or a shape with it.
-- On glass, body text keeps 7:1 contrast and secondary text 5:1. If a change touches a theme, a wallpaper or a glass
-  constant, run `npm run glass`; a test says so if you forget.
+- Text over an image: body text keeps 7:1 contrast and every other text colour 4.5:1. After any change to a theme, an
+  image, a text or code colour, or a backdrop constant, run `npm run glass`; a test says so if you forget.
+- Hairlines: a line only where an edge does work (a dock's edge, above the composer, the editor/output split, a sheet's
+  header and footer), in `border-line-row`, never `border-border`. Group rows with space or a faint tint.
+  `src/hairlines.test.ts` holds each file to its count.
+- The desk is a stage: new chrome goes into a dock, the palette or an existing bar, never a new bar.
 - Using the `needs` accent in a new file means adding that file to `src/accent.test.ts`, with the reason.

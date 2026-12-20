@@ -1,25 +1,22 @@
-// Glass: transparent panels over the wallpaper, built so text stays easy to read whatever the wallpaper does.
+// The backdrop: one image under the whole window, readable by construction.
 //
-// Panels rest nearly clear ("clear" frames 20 %, the "frost" editor 40 %). Text is kept readable by three things, in
-// this order, and the glass only gets more solid if they aren't enough:
-//   1. a text halo: a soft glow in the background colour behind every letter,
-//   2. toning the wallpaper: its highlights softened (a brightness/contrast step, the gentlest that works),
-//   3. raising the panels' opacity.
-// Targets: body text 7:1, secondary text 5:1, line numbers 4.5:1. The answers are worked out ahead of time for every
-// wallpaper, theme and dim step by scripts/glass/table.ts, into glass-table.json; the app looks them up (use-glass.ts).
-// This file holds only the constants both sides share, so it imports nothing.
+// A theme is a few colours and one picture. The image lies under every part of the window (top bar, docks, editor and
+// status bar alike), and one overlay of the theme's background sits on it. The overlay's strength is solved, not
+// chosen by eye: body text keeps 7:1 and every other text colour 4.5:1 over the brightest and darkest parts of the
+// image (contrast.ts). Panels don't paint; their lines, keys and wells are the text colour at low alpha, so they fit
+// any image. Menus, popovers, sheets and the palette stay solid.
+//
+// The answers for the built-in images are worked out ahead of time (scripts/glass/table.ts, into glass-table.json);
+// your own image is measured on this device. This file holds only the constants both sides share, so it imports nothing.
 
-export type Wallpaper = 'dusk-shrine' | 'neon-rain' | 'blueprint' | 'signal-lines' | 'system'
+export type Wallpaper = 'dusk-shrine' | 'neon-rain' | 'blueprint' | 'signal-lines' | 'system' | 'own'
 
 export interface GlassSettings {
+  /** Background: Solid (false) or Image (true). */
   on: boolean
   wallpaper: Wallpaper
-  /** How much the wallpaper is dimmed (dark themes) or washed (light themes), 0–60 % in steps of 5. */
-  dim: number
-  /** Blur behind the clear panels, 0–40 px (the editor gets 1.5×). Lower shows more of the picture. */
-  blur: number
-  /** Frost: every panel takes the editor's frosted glass, more solid than clear. Only ever more readable. */
-  frost?: boolean
+  /** How much of the image shows, in %: one of STRENGTH_STEPS, never past what the theme's text allows. */
+  strength: number
 }
 
 export const WALLPAPERS: { id: Wallpaper; name: string }[] = [
@@ -30,46 +27,35 @@ export const WALLPAPERS: { id: Wallpaper; name: string }[] = [
   { id: 'system', name: 'Windows glass' },
 ]
 
-export const GLASS_DEFAULT: GlassSettings = { on: false, wallpaper: 'dusk-shrine', dim: 20, blur: 14 }
-export const DIM_STEPS = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]
+export const GLASS_DEFAULT: GlassSettings = { on: false, wallpaper: 'dusk-shrine', strength: 40 }
+export const STRENGTH_STEPS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]
 
-export type Surface = 'clear' | 'frost'
-export const BASE: Record<Surface, number> = { clear: 0.2, frost: 0.4 }
-/** While you're working in a panel it frosts up to at least this. */
-export const FOCUS: Record<Surface, number> = { clear: 0.55, frost: 0.72 }
-export const MAX_ALPHA = 0.97
-/** Behind the desktop's own glass the wallpaper can't be measured, so the panels start more solid. */
-export const SYSTEM_ALPHA: Record<Surface, number> = { clear: 0.78, frost: 0.94 }
+/** Past this the image is gone; Solid is the honest choice. */
+export const MAX_SCRIM = 0.97
+/** Behind the desktop's own glass the image can't be measured, so the overlay starts strong. */
+export const SYSTEM_SCRIM = 0.82
+/** Your own image is downsized to this width before it's kept. */
+export const OWN_IMAGE_WIDTH = 2560
+/** The width your image is measured at. */
+export const MEASURE_WIDTH = 240
 
-/**
- * The text halo: stacked glows of the background colour (at 80 %) behind every letter. Interface text gets four layers;
- * code gets two, so letters stay crisp at 14 px. The stylesheet gets them as --halo-ui / --halo-code.
- */
-export const HALO_LAYERS = { ui: [1, 4, 10, 18], code: [1, 6] }
-export const haloCss = (blurs: number[]) => blurs.map((b) => `0 0 ${b}px var(--halo)`).join(', ')
-/**
- * How much those halos cover in the pixels 1–2 px outside each letter (the thinnest 10 %), measured in Chrome at 14 px
- * in Dec 2026. Re-measure if HALO_LAYERS change.
- */
-export const HALO_COVER = { ui: 0.21, code: 0.07 }
-
-/** Gentlest first. Dark themes darken and flatten the wallpaper; light themes lighten and flatten it. */
+/** CSS brightness() then contrast(), gentlest first. Dark themes darken and flatten the image; light ones lighten it. */
 export const TONES: Record<'dark' | 'light', { b: number; c: number }[]> = {
   dark: [
     { b: 1, c: 1 },
-    { b: 0.85, c: 0.9 },
-    { b: 0.72, c: 0.82 },
-    { b: 0.6, c: 0.75 },
+    { b: 0.8, c: 0.9 },
+    { b: 0.65, c: 0.8 },
     { b: 0.5, c: 0.7 },
+    { b: 0.4, c: 0.6 },
   ],
   light: [
     { b: 1, c: 1 },
-    { b: 1.06, c: 0.9 },
-    { b: 1.12, c: 0.82 },
-    { b: 1.18, c: 0.75 },
-    { b: 1.24, c: 0.7 },
+    { b: 1.08, c: 0.88 },
+    { b: 1.16, c: 0.78 },
+    { b: 1.24, c: 0.68 },
+    { b: 1.3, c: 0.6 },
   ],
 }
 
-/** The wallpaper file for a theme: light themes get the daylight version. */
+/** The image file for a theme: light themes get the daylight version. */
 export const wallpaperFile = (w: Wallpaper, dark: boolean) => `/wallpapers/${w}${dark ? '' : '-day'}.svg`

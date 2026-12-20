@@ -67,7 +67,7 @@ export function AdvisorReview() {
           )
         })}
       </ul>
-      <div className="flex items-center gap-3 border-t border-line-row pt-3">
+      <div className="flex items-center gap-3 pt-3">
         <Button
           size="sm"
           variant="ghost"

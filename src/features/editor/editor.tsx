@@ -1,5 +1,5 @@
-import { Lock, PanelBottom, Search, SquareSplitHorizontal, X } from 'lucide-react'
-import { useState } from 'react'
+import { Lock, Search, SquareSplitHorizontal, X } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
 
 import { CodeView } from './code-view'
 import { type Side, SuggestionCloud } from './suggestion'
@@ -27,7 +27,19 @@ const OUTPUT: { id: OutputTab; label: string }[] = [
   { id: 'log', label: 'Log' },
 ]
 
-export function Editor({ outputOpen, onOutput }: { outputOpen: boolean; onOutput: () => void }) {
+export function Editor({
+  outputOpen,
+  onOutput,
+  outputHeight,
+  outputHandle,
+}: {
+  outputOpen: boolean
+  onOutput: () => void
+  /** the output panel's height, in px (resized from its top edge) */
+  outputHeight: number
+  /** the output panel's top edge, which resizes it */
+  outputHandle?: ReactNode
+}) {
   const desk = useDesk()
   const output = useEnterExit(outputOpen)
   const { mode, sugg, setSugg, fixed, tabs, active, setActive, reveal, outputTab, setOutputTab, notify } = desk
@@ -50,17 +62,12 @@ export function Editor({ outputOpen, onOutput }: { outputOpen: boolean; onOutput
       className="flex min-w-0 flex-1 flex-col overflow-hidden bg-card"
     >
       <Tabs value={active} onValueChange={setActive} className="min-h-0 flex-1">
-        <div className="flex h-11 shrink-0 items-stretch border-b border-line-row pr-2">
+        <div data-bar="files" className="flex h-11 shrink-0 items-stretch pr-2">
           <TabsList aria-label="Open files" className="h-full flex-1 gap-0">
             {tabs.map((path) => {
               const f = FILES.find((x) => x.path === path)
               return (
-                <TabsTrigger
-                  key={path}
-                  value={path}
-                  title={path}
-                  className="border-r border-line-row px-4 font-mono text-ui"
-                >
+                <TabsTrigger key={path} value={path} title={path} className="px-4 font-mono text-ui">
                   {name(path)}
                   {path === WINDOW && (fixed || pairing) ? <span className="text-muted-foreground">M</span> : null}
                   {f?.locked ? (
@@ -82,16 +89,6 @@ export function Editor({ outputOpen, onOutput }: { outputOpen: boolean; onOutput
               }
             >
               Open in your editor
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Output panel (Ctrl+J)"
-              title="Output panel (Ctrl+J)"
-              aria-pressed={outputOpen}
-              onClick={onOutput}
-            >
-              <PanelBottom />
             </Button>
           </div>
         </div>
@@ -142,9 +139,14 @@ export function Editor({ outputOpen, onOutput }: { outputOpen: boolean; onOutput
         <Tabs
           value={outputTab}
           onValueChange={(v) => setOutputTab(v as OutputTab)}
-          className={cn('h-[38%] min-h-48 shrink-0 border-t border-line-row', enterExitClass(output.phase, 'bottom'))}
+          className={cn(
+            'relative max-h-[70%] shrink-0 border-t border-line-row',
+            enterExitClass(output.phase, 'bottom'),
+          )}
+          style={{ height: outputHeight }}
         >
-          <div className="flex h-11 shrink-0 items-stretch gap-2 border-b border-line-row px-2">
+          {outputHandle}
+          <div data-bar="output" className="flex h-11 shrink-0 items-stretch gap-2 px-2">
             <TabsList aria-label="Output" className="h-full flex-1">
               {OUTPUT.map((o) => (
                 <TabsTrigger key={o.id} value={o.id}>

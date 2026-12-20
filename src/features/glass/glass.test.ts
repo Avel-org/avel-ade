@@ -1,38 +1,112 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+
 import { describe, expect, it } from 'vitest'
 
-import { BASE, DIM_STEPS, GLASS_DEFAULT, HALO_LAYERS, haloCss, MAX_ALPHA, WALLPAPERS } from './glass'
-import { THEMES } from '@/features/themes/themes'
-import { glassFor } from './use-glass'
+import { GLASS_DEFAULT, MAX_SCRIM, STRENGTH_STEPS, TONES, WALLPAPERS } from './glass'
+import { OWN_INKS, TEXT_COLOURS, THEMES } from '@/features/themes/themes'
+import type { RGB } from './contrast'
+import { fitTheme, lookFor, needFor, readGlass } from './use-glass'
 
-describe('the glass table', () => {
-  it('has an answer for every wallpaper, theme and dim step, within the allowed opacities', () => {
+const theme = (id: string) => THEMES.find((t) => t.id === id)!
+const css = readFileSync('src/styles/app.css', 'utf8')
+/** The declarations of one top-level block of app.css, by its selector. */
+const block = (selector: string) => {
+  const at = css.indexOf(`\n${selector} {`)
+  if (at < 0) throw new Error(`app.css has no ${selector} block`)
+  return css.slice(at, css.indexOf('\n}', at))
+}
+const value = (text: string, n: string) =>
+  text.match(new RegExp(`\\n\\s*${n}:\\s*(#[0-9a-fA-F]{6});`))?.[1]?.toUpperCase()
+
+describe('the backdrop table', () => {
+  it('has an answer for every image and theme, within the allowed overlay and tones', () => {
     for (const { id: w } of WALLPAPERS.filter((x) => x.id !== 'system'))
-      for (const t of THEMES)
-        for (const dim of DIM_STEPS) {
-          const look = glassFor({ ...GLASS_DEFAULT, on: true, wallpaper: w, dim }, t.id)
-          expect(look.alpha.clear).toBeGreaterThanOrEqual(BASE.clear)
-          expect(look.alpha.frost).toBeGreaterThanOrEqual(BASE.frost)
-          expect(Math.max(look.alpha.clear, look.alpha.frost, look.focus.frost)).toBeLessThanOrEqual(MAX_ALPHA)
-        }
+      for (const t of THEMES) {
+        const need = needFor(w, t, null)!
+        expect(need.scrim).toBeGreaterThanOrEqual(0)
+        expect(need.scrim).toBeLessThanOrEqual(MAX_SCRIM)
+        expect(need.tone).toBeGreaterThanOrEqual(0)
+        expect(need.tone).toBeLessThan(TONES[t.base].length)
+      }
   })
 
-  // Pinned so a change to the solver or the theme shows up here. On #14181D it was 0.61 (measured on screen); the deeper
-  // #0F1216 needs less glass for the same contrast. Re-measure on screen whenever AVEL dark's background changes.
-  it('keeps the solved answer for AVEL dark (#0F1216) over Dusk Shrine: editor 0.58, toned 4 steps', () => {
-    const look = glassFor({ ...GLASS_DEFAULT, on: true }, 'avel-dark')
-    expect(look.alpha.frost).toBe(0.58)
-    expect(look.tone).toBe(4)
-    expect(look.met).toBe(true)
+  // Pinned so a change to the solver, the theme or the image shows up here.
+  it('keeps the solved answer for AVEL dark over Dusk Shrine', () => {
+    expect(needFor('dusk-shrine', theme('avel-dark'), null)).toEqual({ tone: 3, scrim: 0.73, met: true })
   })
 
-  it('says which dim restores full contrast when this one can’t', () => {
-    const look = glassFor({ ...GLASS_DEFAULT, on: true, dim: 0 }, 'paper')
-    expect(look.met).toBe(false)
-    expect(look.minDim).toBeGreaterThan(0)
+  it('caps the strength where the text needs it', () => {
+    const look = lookFor({ ...GLASS_DEFAULT, on: true, strength: 60 }, { tone: 0, scrim: 0.71, met: true })
+    expect(look.maxStrength).toBe(25)
+    expect(look.scrim).toBe(0.75)
+    // a weaker strength only adds overlay
+    expect(lookFor({ ...GLASS_DEFAULT, strength: 10 }, { tone: 0, scrim: 0.71, met: true }).scrim).toBe(0.9)
   })
 
-  it('keeps the halo in one place: the stylesheet gets exactly these layers, code lighter than interface text', () => {
-    expect(haloCss(HALO_LAYERS.code)).toBe('0 0 1px var(--halo), 0 0 6px var(--halo)')
-    expect(HALO_LAYERS.code.length).toBeLessThan(HALO_LAYERS.ui.length)
+  it('moves an old glass setting to the backdrop’s', () => {
+    const old = JSON.stringify({ on: true, wallpaper: 'neon-rain', dim: 20, blur: 14, frost: true })
+    expect(readGlass(old)).toEqual({ on: true, wallpaper: 'neon-rain', strength: 40 })
+    expect(readGlass(JSON.stringify({ strength: 33 })).strength).toBe(40)
+    expect(readGlass('not json')).toEqual(GLASS_DEFAULT)
+    expect(STRENGTH_STEPS).toContain(GLASS_DEFAULT.strength)
+  })
+
+  it('fits a theme whose text reads, and never picks High contrast', () => {
+    for (const { id: w } of WALLPAPERS.filter((x) => x.id !== 'system')) {
+      const t = fitTheme(w, null, theme('avel-dark'))!
+      expect(t.id).not.toBe('contrast')
+      expect(needFor(w, t, null)!.met).toBe(true)
+    }
+  })
+
+  it('solves your own image on this device', () => {
+    const dark: RGB[] = Array.from({ length: 200 }, (_, i) => [10 + (i % 20), 12 + (i % 15), 20 + (i % 25)])
+    const need = needFor('own', theme('avel-dark'), dark)!
+    expect(need.met).toBe(true)
+    expect(need.scrim).toBeLessThan(0.3)
+    expect(needFor('own', theme('avel-dark'), null)).toBeNull() // still measuring
+    expect(lookFor(GLASS_DEFAULT, null).measuring).toBe(true)
+    expect(fitTheme('own', dark, theme('avel-dark'))!.base).toBe('dark')
+  })
+})
+
+describe('the colours the backdrop is solved for', () => {
+  it('match AVEL’s own in app.css', () => {
+    for (const [id, sel] of [
+      ['avel-light', ':root'],
+      ['avel-dark', '.dark'],
+    ] as const) {
+      const b = block(sel)
+      expect(OWN_INKS[id]).toEqual({
+        background: value(b, '--background'),
+        foreground: value(b, '--foreground'),
+        muted: value(b, '--muted-foreground'),
+        dim: value(b, '--dim'),
+      })
+    }
+  })
+
+  it('match the signal and code colours in app.css', () => {
+    const signals = (b: string, base: string) =>
+      ['--needs-foreground', '--ok-foreground', '--destructive-foreground'].map((n) => value(b, n) ?? value(base, n))
+    const light = block(':root')
+    const dark = block('.dark')
+    expect(TEXT_COLOURS.signals.light).toEqual(signals(light, light))
+    expect(TEXT_COLOURS.signals.dark).toEqual(signals(dark, dark))
+    expect(TEXT_COLOURS.signals['signal-dark']).toEqual(signals(block("html[data-theme='signal-dark']"), dark))
+    expect(TEXT_COLOURS.signals['signal-light']).toEqual(signals(block("html[data-theme='signal-light']"), light))
+
+    const SYN = ['keyword', 'type', 'ident', 'punct', 'string', 'number', 'regexp'].map((n) => `--syn-${n}`)
+    const syntax = (b: string) => SYN.map((n) => value(b, n))
+    expect(TEXT_COLOURS.syntax.light).toEqual(syntax(block('html:not(.dark)')))
+    expect(TEXT_COLOURS.syntax['signal-dark']).toEqual(syntax(block("html[data-theme='signal-dark']")))
+    expect(TEXT_COLOURS.syntax['signal-light']).toEqual(syntax(block("html[data-theme='signal-light']")))
+    // other dark themes set only the keyword and regexp colours; the middle one is Monaco's own string colour
+    const darkSyn = block("html.dark:not([data-theme^='signal-'])")
+    expect([TEXT_COLOURS.syntax.dark[0], TEXT_COLOURS.syntax.dark[2]]).toEqual([
+      value(darkSyn, '--syn-keyword'),
+      value(darkSyn, '--syn-regexp'),
+    ])
   })
 })

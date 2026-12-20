@@ -136,7 +136,7 @@ export function CharacterBuilder({ name, tool }: { name: string; tool?: string }
           </ToggleGroup>
         </div>
 
-        <div className="flex justify-between border-t border-line-row pt-3">
+        <div className="flex justify-between pt-3">
           <Button
             size="sm"
             variant="ghost"

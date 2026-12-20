@@ -31,7 +31,7 @@ import { RowButton } from '@/components/ui/row-button'
 
 function Group({ title, meta, children }: { title: string; meta?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Collapsible defaultOpen className="group/fold border-b border-line-row pb-2.5">
+    <Collapsible defaultOpen className="group/fold pb-2.5">
       <CollapsibleTrigger className="flex w-full items-center rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
         <ChevronDown
           aria-hidden="true"
@@ -190,7 +190,7 @@ export function Workspace({ className, onHide }: { className?: string; onHide: (
         </Group>
       </ScrollArea>
 
-      <footer className="flex items-center gap-2.5 border-t border-line-row p-3">
+      <footer className="flex items-center gap-2.5 p-3">
         <PersonAvatar initials="OP" />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">Operator</span>

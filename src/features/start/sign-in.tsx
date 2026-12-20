@@ -61,7 +61,7 @@ export function SignIn() {
           Approve (demo)
         </Button>
 
-        <div className="border-t border-line-row pt-4">
+        <div className="pt-4">
           <PresencePill state="needs">Waiting for you to approve it…</PresencePill>
         </div>
         <p className="flex items-start gap-2 text-xs text-muted-foreground">
