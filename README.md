@@ -55,8 +55,9 @@ npm run tauri dev   # starts Vite on 1420, builds the shell, opens the window
 ```
 
 The shell starts the engine, gives it its tokens on stdin, and hands the engine's port and a token made for this launch
-to the UI (Settings › This device shows the connection). Until the engine exists, development runs
-`scripts/engine-stand-in.ts` with the machine's Node. A release build (`npm run tauri build`) looks for the engine's
+to the UI (Settings › This device shows the connection). The engine keeps the same contract as
+`scripts/engine-stand-in.ts`, which development still runs until the shell is switched to `engine/src/main.ts --dev`
+(`npm run engine`; it serves `engine.health` today, more with each backend lesson). A release build (`npm run tauri build`) looks for the engine's
 own executable beside the app's, so it waits for the engine.
 
 ## Stack

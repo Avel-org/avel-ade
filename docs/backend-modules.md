@@ -53,14 +53,15 @@ src/, index.html, vite.config.ts   the desktop UI (as today)
 src-tauri/                         the Rust shell
 engine/                            the @avel/engine workspace, with its own tsconfig, Vitest config and `npm run check`
   src/db/
-    migrations/0001_init.sql       the database's real definition: tables, CHECKs, triggers
+    migrations/NNNN_*.sql          the database's real definition: tables, CHECKs, triggers
     schema.ts                      Drizzle's typed view of the same tables (a test keeps them equal)
     values.ts                      every value list the database stores
   src/kernel/                      shared by every module, owned by none
   src/modules/<module>/            one folder per module (section 5)
   src/modules/projections.ts       each module's part in rebuilding its tables from the log
   src/modules/replay.ts            the replay: those tables rebuilt from the log alone, to compare with the live ones
-  src/api/                         the engine API server
+  src/api/                         the engine API server: the gates, the router, the error mapping
+  src/main.ts                      the entry point the shell starts (`npm run engine`)
 packages/engine-contract/          schemas and routes for UI ↔ engine (the UI imports only this)
 docs/                              this file, data-model.md
 ```
@@ -352,6 +353,27 @@ The UI calls the engine through one typed client generated from `packages/engine
 calls the factory. The server listens on `127.0.0.1` only, on a port and token chosen at each start and handed to the UI
 by the shell. Live events reach the UI through `session.subscribe`. Remote access (a phone) waits for the end-to-end
 encrypted relay (CR-64 rule 5); until then nothing listens beyond this machine.
+
+**Decided Dec 20, built in step 6 part A** (`engine/src/main.ts`, `engine/src/api/`, `packages/engine-contract`):
+
+- **HTTP, not a WebSocket.** oRPC over HTTP under `/rpc`, with the token as `Authorization: Bearer …`.
+  `session.subscribe` is an oRPC event iterator on the same connection, as the factory's `events.stream` is. A browser
+  can't put a header on a WebSocket, and the token never goes in a URL.
+- **Three gates before any route:** `Host` must be `127.0.0.1:<port>` (DNS rebinding); `Origin`, when sent, must be the
+  app's (`tauri://localhost`, `http(s)://tauri.localhost`, and Vite's `http://localhost:1420` only with `--dev`); and
+  the token, compared in constant time. A preflight needs only the app's origin.
+- **One error shape.** The contract's catalog lists every code with its status; a route's error is an oRPC error with
+  that `code` and `message`, and `retryable` and `details` in its `data`. A validation failure is `BAD_INPUT` with the
+  issues; anything else a route throws is `INTERNAL`, its cause written to the log only. A test checks every
+  `appError` code in the engine is in the catalog.
+- **The shell's contract** is the stand-in's (`scripts/engine-stand-in.ts`): tokens in one JSON line on stdin, the
+  port in one JSON line on stdout, exit when stdin closes. `GET /health` stays, answering what `engine.health` does.
+- **The database** is `engine.sqlite` in the OS's app-data folder (`%APPDATA%\avel-ade`, `~/Library/Application
+Support/avel-ade`, `$XDG_DATA_HOME/avel-ade`), or `--data-dir` for development and tests. Not secret, so it's an
+  argument.
+- **Next:** part B, the session routes and a demo database seeded through `sessions.append`; part C, stand-ins behind
+  the contract for routes whose module isn't built (`module.list`, `module.open`, `lease.setMode`,
+  `missions.modules`, `dispatch.list`), each listed by a test until its module replaces it.
 
 ## 7. Testing
 
