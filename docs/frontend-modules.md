@@ -62,9 +62,11 @@ a per-launch token to the UI. Its contract with the engine:
 - the engine answers only with the per-launch token, and exits when its stdin closes. On exit the shell closes stdin,
   then kills the engine if it's still there, so no process is left behind.
 
-The UI asks the shell once (`engine_info`, in `src/engine/connection.ts`) and keeps the token in memory only. Until
-the engine exists, development runs `scripts/engine-stand-in.ts`, which keeps the same contract and is tested against
-it. A release build runs the engine's own executable from beside the app's, so the installer waits for the engine.
+The UI asks the shell once (`engine_info`, in `src/engine/connection.ts`) and keeps the token in memory only. It calls
+the engine through `src/engine/client.ts`, an oRPC client typed from `@avel/engine-contract`, and checks on connect that
+the engine serves the contract it was built against. A failed call is read by `src/engine/errors.ts`: the UI decides
+on its `code` and offers Try again only when `retryable` says so, never on the message. Development runs the engine
+from source (`engine/src/main.ts --dev`). A release build runs the engine's own executable from beside the app's, so the installer waits for the engine.
 
 ## 4. Rules every module follows
 
