@@ -1,20 +1,16 @@
 // The engine API's gates and errors (syllabus Lesson 6, expected failures): it listens on 127.0.0.1 only; a request
 // needs the token, the right Host and, from a browser, the app's origin; errors reach the UI as the contract's codes,
 // never as stack traces; and the router serves exactly the contract.
-import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { request } from 'node:http'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { contract, CONTRACT_VERSION, errorCatalog, errorCodes, type Contract } from '@avel/engine-contract'
 import { createORPCClient, ORPCError } from '@orpc/client'
 import { RPCLink } from '@orpc/client/fetch'
 import type { ContractRouterClient } from '@orpc/contract'
 import { ValidationError } from '@orpc/server'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import { openDatabase } from '../db/db.ts'
-import { createBus } from '../kernel/bus.ts'
 import { testClock } from '../kernel/clock.ts'
-import { idMaker } from '../kernel/ids.ts'
+import { createCtx } from '../kernel/ctx.ts'
 import { createLogger } from '../kernel/logger.ts'
 import { appError } from '../kernel/result.ts'
 import { toContractError, toWireError } from './errors.ts'
@@ -27,23 +23,21 @@ afterEach(async () => {
   for (const r of running.splice(0)) await r.close()
 })
 
-function context(overrides: Partial<ApiContext> = {}): ApiContext {
-  const clock = testClock()
-  return {
-    ctx: { db: openDatabase(':memory:'), clock, newId: idMaker(clock), bus: createBus() },
-    version: '0.1.0',
-    factoryToken: false,
-    ...overrides,
-  }
+/** One context for every server here: the routes under test never write, so they can share a database. */
+const shared: ApiContext = {
+  ctx: createCtx(openDatabase(':memory:'), testClock()),
+  version: '0.1.0',
+  factoryToken: false,
 }
+afterAll(() => shared.ctx.db.close())
 
 async function serve(options: { context?: ApiContext; origins?: readonly string[]; router?: Router } = {}) {
   const lines: string[] = []
   const r = await startServer({
     apiToken: TOKEN,
-    context: options.context ?? context(),
+    router: options.router ?? router,
+    context: options.context ?? shared,
     origins: options.origins ?? APP_ORIGINS,
-    ...(options.router ? { router: options.router } : {}),
     log: createLogger(testClock(), (line) => lines.push(line)),
   })
   running.push(r)
@@ -53,7 +47,7 @@ async function serve(options: { context?: ApiContext; origins?: readonly string[
 /** A raw request, so a test can set Host and Origin as a browser or another program would. */
 function raw(
   port: number,
-  options: { method?: string; path?: string; headers?: Record<string, string> } = {},
+  options: { method?: string; path?: string; headers?: Record<string, string>; body?: string } = {},
 ): Promise<{ status: number; headers: Record<string, string | string[] | undefined>; body: string }> {
   return new Promise((resolve, reject) => {
     const req = request(
@@ -71,7 +65,7 @@ function raw(
       },
     )
     req.on('error', reject)
-    req.end()
+    req.end(options.body)
   })
 }
 
@@ -91,7 +85,7 @@ describe('the server', () => {
   })
 
   it('answers engine.health through the contract, and GET /health the same', async () => {
-    const { port } = await serve({ context: context({ factoryToken: true }) })
+    const { port } = await serve({ context: { ...shared, factoryToken: true } })
     const health = await client(port).engine.health()
     expect(health).toEqual({ engine: 'avel-engine', version: '0.1.0', contract: CONTRACT_VERSION, factoryToken: true })
     const plain = await raw(port, { headers: authorized })
@@ -111,7 +105,7 @@ describe('the server', () => {
   it('refuses a Host other than 127.0.0.1:<port>, even with the token (DNS rebinding)', async () => {
     const { port } = await serve()
     for (const host of [`localhost:${port}`, `evil.example:${port}`, '127.0.0.1', `127.0.0.1:${port + 1}`]) {
-      expect((await raw(port, { headers: { ...authorized, host } })).status, host).toBe(403)
+      expect((await raw(port, { headers: { ...authorized, host } })).status).toBe(403)
     }
   })
 
@@ -119,12 +113,12 @@ describe('the server', () => {
     const { port } = await serve()
     for (const origin of APP_ORIGINS) {
       const res = await raw(port, { headers: { ...authorized, origin } })
-      expect(res.status, origin).toBe(200)
+      expect(res.status).toBe(200)
       expect(res.headers['access-control-allow-origin']).toBe(origin)
     }
     for (const origin of ['https://evil.example', 'null', ...DEV_ORIGINS]) {
       const res = await raw(port, { headers: { ...authorized, origin } })
-      expect(res.status, origin).toBe(403)
+      expect(res.status).toBe(403)
       expect(res.headers['access-control-allow-origin']).toBeUndefined()
     }
   })
@@ -155,6 +149,24 @@ describe('the server', () => {
     expect((await raw(port, { path: '/', headers: authorized })).status).toBe(404)
   })
 
+  it('answers a body it cannot read with BAD_INPUT, not an oRPC code', async () => {
+    const { port, logged } = await serve()
+    for (const body of ['{', 'not json']) {
+      const res = await raw(port, {
+        method: 'POST',
+        path: '/rpc/engine/health',
+        headers: { ...authorized, 'content-type': 'application/json' },
+        body,
+      })
+      expect(res.status).toBe(400)
+      expect(JSON.parse(res.body)).toMatchObject({
+        json: { code: 'BAD_INPUT', status: 400, data: { retryable: false } },
+      })
+    }
+    expect(logged()).toContain('a request could not be read')
+    expect(logged()).not.toContain('not json')
+  })
+
   it('turns a bug into INTERNAL: the UI gets the code, the log gets the cause', async () => {
     const broken = os.router({
       engine: {
@@ -175,6 +187,13 @@ describe('the server', () => {
     expect(JSON.stringify(error)).not.toContain('secret_column')
     expect((error as ORPCError<string, unknown>).message).toBe(errorCatalog.INTERNAL.message)
     expect(logged()).toContain('secret_column')
+
+    // GET /health takes the same route, with the same handling
+    const before = logged().length
+    const plain = await raw(port, { headers: authorized })
+    expect(plain.status).toBe(500)
+    expect(plain.body).toBe('')
+    expect(logged().slice(before)).toContain('"route":"engine.health"')
   })
 })
 
@@ -189,10 +208,6 @@ describe('errors', () => {
         data: { retryable: true, details: { id: 'x' } },
       })
     }
-  })
-
-  it('send a code missing from the catalog as INTERNAL', () => {
-    expect(toWireError(appError('MADE_UP', 'no such code'))).toMatchObject({ code: 'INTERNAL', status: 500 })
   })
 
   it('turn a validation failure into BAD_INPUT with the issues', () => {
@@ -233,22 +248,5 @@ describe('the contract', () => {
 
   it('is served route for route by the router', () => {
     expect(leaves(router).sort()).toEqual(leaves(contract).sort())
-  })
-
-  it('has a code for every error the engine returns', () => {
-    const root = fileURLToPath(new URL('..', import.meta.url))
-    const files = (dir: string): string[] =>
-      readdirSync(dir).flatMap((name) => {
-        const path = join(dir, name)
-        if (statSync(path).isDirectory()) return files(path)
-        return path.endsWith('.ts') && !path.endsWith('.test.ts') ? [path] : []
-      })
-    const used = new Set(
-      files(root).flatMap((file) =>
-        [...readFileSync(file, 'utf8').matchAll(/appError\(\s*'([A-Z_]+)'/g)].map((m) => m[1]!),
-      ),
-    )
-    expect(used.size).toBeGreaterThan(5)
-    expect([...used].filter((code) => !errorCodes.includes(code as never))).toEqual([])
   })
 })

@@ -11,4 +11,4 @@ export const contract = {
 export type Contract = typeof contract
 
 export { Health } from './engine.ts'
-export { ErrorData, errorCatalog, errorCodes, errorMap, type ErrorCode } from './errors.ts'
+export { ErrorData, errorCatalog, errorCodes, type ErrorCode } from './errors.ts'
