@@ -2,7 +2,7 @@
 //! the OS keychain, starts the engine, and hands the engine's port and a per-launch token to the UI. Every rule lives in
 //! the engine; keep logic out of here.
 //!
-//! The contract with the engine (scripts/engine-stand-in.ts plays the engine until it exists):
+//! The contract with the engine (engine/src/main.ts):
 //! - the shell writes one JSON line on the engine's stdin: { "apiToken": "...", "factoryToken": "..." | null }.
 //!   Tokens never go on the command line or in the environment, where other processes can read them;
 //! - the engine listens on 127.0.0.1 and prints one JSON line on stdout: { "port": 1234 };
@@ -60,9 +60,15 @@ fn factory_token() -> Option<String> {
 /// own executable beside the app's, once the engine ships as one (backend build order).
 fn engine_command() -> Result<Command, String> {
     if cfg!(debug_assertions) {
-        let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../scripts/engine-stand-in.ts");
+        // In development the engine runs from source with Node (22.18+ runs .ts and node:sqlite without flags). Both
+        // paths are absolute, from this crate's folder: a relative --data-dir would resolve from wherever the app was
+        // started. `--dev` also lets in the UI from Vite on localhost:1420.
+        let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let mut cmd = Command::new("node");
-        cmd.arg(script);
+        cmd.arg(repo.join("engine").join("src").join("main.ts"))
+            .arg("--dev")
+            .arg("--data-dir")
+            .arg(repo.join("engine").join(".data"));
         Ok(cmd)
     } else {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
