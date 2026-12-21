@@ -25,6 +25,7 @@ npm run format    # Prettier, with Tailwind classes sorted
 npm run glass     # rebuild the backdrop table after changing a theme, an image or a text colour
 npm run db:dev    # create or upgrade the engine's dev database (engine/.data/dev.sqlite); -- --fresh starts empty
 npm run db:schema # regenerate engine/src/db/schema.ts after adding a migration
+npm run db:demo   # write the demo session into engine/.data/engine.sqlite, for the engine to serve
 ```
 
 | Open                                     | You see                                                                     |

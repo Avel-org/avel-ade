@@ -23,6 +23,7 @@
     "glass": "node scripts/glass/table.ts",
     "db:dev": "npm run db:dev -w engine --",
     "db:schema": "npm run db:schema -w engine",
+    "db:demo": "npm run db:demo -w engine --",
     "engine": "node engine/src/main.ts"
   },
   "dependencies": {

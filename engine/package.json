@@ -14,6 +14,7 @@
     "check": "tsc -p tsconfig.json && oxlint src scripts && vitest run",
     "db:dev": "node scripts/dev-db.ts",
     "db:schema": "node scripts/gen-schema.ts",
+    "db:demo": "node scripts/demo-db.ts",
     "probe-agent": "node scripts/probe-agent.ts"
   },
   "dependencies": {

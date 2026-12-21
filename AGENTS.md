@@ -9,7 +9,8 @@ backend specs and the data model (all Proposed). `docs/dev-guide.md` is the case
 - Before handing anything back: `npm run check` (typecheck, lint, tests, build)
 - Quick check while working: `npm run check:quick` (typecheck, lint, tests for changed files)
 - One test file: `npx vitest run path/to/file.test.tsx`; only the engine's tests: `npx vitest run --project engine`
-- The engine's dev database: `npm run db:dev` (`engine/.data/dev.sqlite`); after a new migration, `npm run db:schema`
+- The engine's dev database: `npm run db:dev` (`engine/.data/dev.sqlite`); after a new migration, `npm run db:schema`;
+  a demo session for the engine to serve: `npm run db:demo` (`engine/.data/engine.sqlite`)
 - The engine itself: `npm run engine -- --dev --data-dir engine/.data` (the shell starts it; it waits for its tokens
   on stdin)
 
