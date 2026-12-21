@@ -103,9 +103,13 @@ function EngineRow() {
     connecting: 'Checking…',
     connected:
       status.state === 'connected'
-        ? `Running on this device at 127.0.0.1:${status.port} (${status.engine}). ${
+        ? `Running on this device at 127.0.0.1:${status.port} (${status.engine} ${status.version}). ${
             status.factoryToken ? 'Signed in to the factory.' : 'Not signed in to the factory yet.'
           }`
+        : '',
+    outdated:
+      status.state === 'outdated'
+        ? `Engine ${status.engine} serves contract ${status.served}; this app expects ${status.expected}. Update the app or the engine.`
         : '',
     failed: status.state === 'failed' ? `Not reachable: ${status.reason}` : '',
   }[status.state]
@@ -113,7 +117,15 @@ function EngineRow() {
     <Group title="Engine">
       <Row
         lead={<Cpu aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
-        label={status.state === 'connected' ? 'Connected' : status.state === 'failed' ? 'Not connected' : 'Engine'}
+        label={
+          status.state === 'connected'
+            ? 'Connected'
+            : status.state === 'failed'
+              ? 'Not connected'
+              : status.state === 'outdated'
+                ? 'Needs an update'
+                : 'Engine'
+        }
         hint={<output aria-live="polite">{hint}</output>}
       />
     </Group>
