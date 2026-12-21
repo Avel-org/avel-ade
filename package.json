@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint src scripts engine/src engine/scripts",
+    "lint": "oxlint src scripts engine/src engine/scripts packages",
     "typecheck": "tsc -b",
     "preview": "vite preview",
     "tauri": "tauri",
@@ -18,11 +18,12 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:changed": "vitest run --changed --passWithNoTests",
-    "check": "tsc -b && oxlint src scripts engine/src engine/scripts && vitest run && vite build",
-    "check:quick": "tsc -b && oxlint src scripts engine/src engine/scripts && vitest run --changed --passWithNoTests",
+    "check": "tsc -b && oxlint src scripts engine/src engine/scripts packages && vitest run && vite build",
+    "check:quick": "tsc -b && oxlint src scripts engine/src engine/scripts packages && vitest run --changed --passWithNoTests",
     "glass": "node scripts/glass/table.ts",
     "db:dev": "npm run db:dev -w engine --",
-    "db:schema": "npm run db:schema -w engine"
+    "db:schema": "npm run db:schema -w engine",
+    "engine": "npm run start -w engine --"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",
@@ -67,6 +68,7 @@
     "dompurify": "3.5.1"
   },
   "workspaces": [
-    "engine"
+    "engine",
+    "packages/*"
   ]
 }

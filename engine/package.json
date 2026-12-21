@@ -8,6 +8,7 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "start": "node src/main.ts",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "oxlint src scripts",
     "test": "vitest run",
@@ -18,7 +19,12 @@
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "2.15.0",
+    "@avel/engine-contract": "0.1.0",
+    "@orpc/server": "1.16.2",
     "drizzle-orm": "1.0.0-rc.6",
     "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@orpc/client": "1.16.2"
   }
 }

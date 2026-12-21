@@ -16,3 +16,5 @@ paths:
   log describes adds its projection to `modules/projections.ts`, and its tests end with `expectReplayMatches(db)`.
 - Tests build their own rows (`src/db/fixtures.ts`) on an in-memory database. Invented values only.
 - Nothing secret in any column or log line. The logger redacts, but don't rely on it.
+- A route starts in `packages/engine-contract`, with any new error code in its catalog; `api/router.ts` implements it
+  and turns a module's `Result` into an answer or `toWireError`. Nothing about a request's gates lives in a route.

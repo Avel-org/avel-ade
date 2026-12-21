@@ -1,0 +1,14 @@
+{
+  "name": "@avel/engine-contract",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The engine API's shapes: Zod schemas and an oRPC contract. The UI and the engine both import it; neither writes its own copy.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@orpc/contract": "1.16.2",
+    "zod": "4.6.7"
+  }
+}

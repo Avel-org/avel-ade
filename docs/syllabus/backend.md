@@ -42,7 +42,7 @@ and the kernel's ids, clock, `Result` and logger. Lesson 1, the spike, is built 
 | 3   | settings            | 2                | Not built | 0, 2        |
 | 4   | fence               | 3                | Not built | 0, 2        |
 | 5   | workspace           | 3                | Not built | 0, 2, 4     |
-| 6   | The engine API      | 4 (first)        | Not built | 2           |
+| 6   | The engine API      | 4 (first)        | Part A    | 2           |
 | 7   | agents              | 4                | Not built | 2, 4, 5, 6  |
 | 8   | approvals           | 4                | Not built | 2, 5, 6, 7  |
 | 9   | checks              | 5                | Not built | 2, 5        |
@@ -261,23 +261,27 @@ checkouts of the same tree; commits are logged and handed to `factory`.
 
 ## Lesson 6. The engine API
 
-**What it is.** The typed API the UI calls: oRPC over a local WebSocket, plus `session.subscribe`.
+**What it is.** The typed API the UI calls: oRPC over local HTTP, plus `session.subscribe` as an event stream on the
+same connection.
 
 **Why it's needed.** It's what lets the UI stay thin and lets a phone client come later without rewriting the engine.
 
 **Read first.** `backend-modules.md` §6; `frontend-modules.md` §7.
 
 **Approach.** Schemas in `packages/engine-contract`; one error shape (`code`, `message`, `retryable`, `details`);
-listen on `127.0.0.1` only, with a port and token chosen at each start.
+listen on `127.0.0.1` only, with a port and token chosen at each start. Not a WebSocket: a browser can't send the
+token as a header on one, and a token in a URL ends up in logs. Built in three parts: the contract and the server's
+gates (A, done Dec 20), the session routes (B), and stand-ins for routes whose module isn't built yet (C).
 
 **Expected failures.**
 
-| What goes wrong                               | Why                                       | Catch it with                                    |
-| --------------------------------------------- | ----------------------------------------- | ------------------------------------------------ |
-| The engine listens beyond this machine        | Binding to `0.0.0.0` "to make it work"    | A test that the server binds to `127.0.0.1` only |
-| A web page in the browser talks to the engine | No token or origin check on the WebSocket | Require the per-start token; check the origin    |
-| Errors reach the UI as stack traces           | Exceptions not mapped                     | One error mapper; a test per error code          |
-| The UI and engine disagree on a shape         | Hand-written types on one side            | Both import `packages/engine-contract`           |
+| What goes wrong                               | Why                                    | Catch it with                                    |
+| --------------------------------------------- | -------------------------------------- | ------------------------------------------------ |
+| The engine listens beyond this machine        | Binding to `0.0.0.0` "to make it work" | A test that the server binds to `127.0.0.1` only |
+| A web page in the browser talks to the engine | No token or origin check               | Require the per-start token; check the origin    |
+| A page reaches it through its own domain      | DNS rebinding to 127.0.0.1             | Refuse any Host but `127.0.0.1:<port>`           |
+| Errors reach the UI as stack traces           | Exceptions not mapped                  | One error mapper; a test per error code          |
+| The UI and engine disagree on a shape         | Hand-written types on one side         | Both import `packages/engine-contract`           |
 
 **Done when.** Every module's routes are served through the contract; the binding and token tests pass.
 
