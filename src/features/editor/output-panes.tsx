@@ -6,6 +6,7 @@ import { Alert } from '@/components/ui/notice'
 import { RowButton } from '@/components/ui/row-button'
 import { Table } from '@/components/ui/table'
 import { M4 } from '@/demo/m4'
+import { describeEvent } from '@/engine/live'
 import type { CheckState } from '@/features/handback/preflight'
 import { cn } from '@/lib/utils'
 
@@ -306,9 +307,67 @@ export function PreflightPane() {
   )
 }
 
+/** The most rows the Log draws: the newest. The whole log is kept and sent at hand back. */
+const LOG_ROWS = 500
+
+/** A hash, shortened the way the desk shows it: its first and last four characters. */
+const shortHash = (h: string) => (h.length > 12 ? `${h.slice(0, 4)}…${h.slice(-4)}` : h)
+
+const clock = (iso: string) =>
+  new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+
+/**
+ * The session's log, newest first. In the desktop app it's the engine's own log, live; in a browser (or with no
+ * session open in the engine) it's the demo's.
+ */
 export function LogPane() {
+  const { live } = useDesk()
+  if (live.state === 'live') {
+    const { view, reconnecting } = live
+    const rows = view.events.slice(-LOG_ROWS).reverse()
+    return (
+      <div className="px-4 py-3">
+        {view.broken ? (
+          <Alert layout="inline" title="The log’s record doesn’t check">
+            An event isn’t chained to the one before it. Nothing from this session can be handed back until it’s looked
+            at.
+          </Alert>
+        ) : null}
+        <p className="mb-2 text-xs text-muted-foreground">
+          <span className="tabular-nums">{view.events.length.toLocaleString('en-US')}</span> events · newest first
+          {view.head ? (
+            <>
+              {' '}
+              · head <span className="font-mono">{shortHash(view.head)}</span>
+            </>
+          ) : null}{' '}
+          {view.events.length > LOG_ROWS ? ` · showing the newest ${LOG_ROWS}` : ''} ·{' '}
+          {reconnecting ? 'reconnecting to the engine…' : 'live from the engine'}
+        </p>
+        <Table>
+          <tbody>
+            {rows.map((e) => (
+              <tr key={e.seq} className="align-top">
+                <td className="py-2 pr-4 font-mono text-xs text-muted-foreground tabular-nums">{e.seq}</td>
+                <td className="py-2 pr-4 font-mono text-xs text-muted-foreground tabular-nums">{clock(e.at)}</td>
+                <td className="py-2 pr-4 font-medium">{e.type}</td>
+                <td className="py-2 text-foreground-2">{describeEvent(e)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </div>
+    )
+  }
+  const note =
+    live.state === 'none'
+      ? 'The engine has no session open, so this is the demo’s log.'
+      : live.state === 'failed'
+        ? `Couldn’t follow the engine’s log (${live.failure.message}), so this is the demo’s.`
+        : null
   return (
     <div className="px-4 py-3">
+      {note ? <p className="mb-2 text-xs text-muted-foreground">{note}</p> : null}
       <p className="mb-2 text-xs text-muted-foreground">
         <span className="tabular-nums">{M4.logEvents.toLocaleString('en-US')}</span> events · newest first · head{' '}
         <span className="font-mono">{M4.logHead}</span> · append-only, sent in full at hand back

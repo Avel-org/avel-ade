@@ -2,6 +2,8 @@ import { contract, CONTRACT_VERSION } from '@avel/engine-contract'
 import { ORPCError } from '@orpc/client'
 import { implement } from '@orpc/server'
 import { RPCHandler } from '@orpc/server/fetch'
+
+import { fakeEngine, TOKEN } from '@/test/fake-engine'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const tauri = vi.hoisted(() => ({ inApp: false, invoke: vi.fn<(cmd: string) => Promise<unknown>>() }))
@@ -17,37 +19,7 @@ afterEach(() => {
   resetEngineInfo()
 })
 
-const TOKEN = 't0k'
-type Health = { engine: 'avel-engine'; version: string; contract: string; factoryToken: boolean }
-
-/**
- * A stand-in engine on the real contract and oRPC's real wire format, served through `fetch`: it checks the token
- * and the URL as the engine does, and answers health with what it's given.
- */
-function engine(health: Partial<Health> = {}) {
-  const os = implement(contract)
-  const router = os.router({
-    engine: {
-      health: os.engine.health.handler(() => ({
-        engine: 'avel-engine' as const,
-        version: '0.1.0',
-        contract: CONTRACT_VERSION,
-        factoryToken: false,
-        ...health,
-      })),
-    },
-  })
-  const handler = new RPCHandler(router)
-  const seen: Request[] = []
-  const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const req = input instanceof Request ? input : new Request(input, init)
-    seen.push(req)
-    if (req.headers.get('authorization') !== `Bearer ${TOKEN}`) return new Response(null, { status: 401 })
-    const { matched, response } = await handler.handle(req, { prefix: '/rpc' })
-    return matched ? response : new Response(null, { status: 404 })
-  }) as unknown as typeof globalThis.fetch
-  return { fetch, seen }
-}
+const engine = (health: NonNullable<Parameters<typeof fakeEngine>[0]>['health'] = {}) => fakeEngine({ health })
 
 const inApp = (token = TOKEN) => {
   tauri.inApp = true
@@ -63,12 +35,14 @@ describe('reaching the engine', () => {
 
   it('calls engine.health on 127.0.0.1 under /rpc, with the port and token the shell gave it', async () => {
     inApp()
-    const { fetch, seen } = engine({ factoryToken: true })
+    const seen: Request[] = []
+    const { fetch: serve } = engine({ factoryToken: true })
+    const fetch = ((req: Request) => (seen.push(req), serve(req))) as typeof globalThis.fetch
     expect(await checkEngine(fetch)).toEqual({
       state: 'connected',
       port: 4123,
       engine: 'avel-engine',
-      version: '0.1.0',
+      version: '0.2.0',
       factoryToken: true,
     })
     expect(tauri.invoke).toHaveBeenCalledWith('engine_info')
@@ -106,6 +80,14 @@ describe('reading a failed call', () => {
         health: os.engine.health.handler(({ errors }) => {
           throw errors.STALE_VERSION({ data: { retryable: true, details: { seq: 4 } } })
         }),
+      },
+      session: {
+        current: os.session.current.handler(() => null),
+        get: os.session.get.handler(({ errors }) => {
+          throw errors.NOT_BUILT({ data: { retryable: false } })
+        }),
+        log: os.session.log.handler(() => ({ events: [], nextSeq: null })),
+        subscribe: os.session.subscribe.handler(async function* () {}),
       },
     })
     const handler = new RPCHandler(router)

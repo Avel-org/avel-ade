@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { type Mode, M4 } from '@/demo/m4'
 import type { DeskState } from '@/demo/states'
 import { type Check, passed, preflightChecks } from '@/features/handback/preflight'
+import { type Live, useLiveSession } from '@/engine/use-live-session'
 
 // Everything the desk's parts share: which files are open, which output tab shows, focus, pre-flight, and the sheets.
 // One place, so a click anywhere (the palette, the tree, the status bar) does the same thing as its button.
@@ -49,6 +50,8 @@ export interface Preflight {
 }
 
 export interface DeskApi {
+  /** the engine's session, followed live in the desktop app; 'off' in a browser, where the desk runs on demo data */
+  live: Live
   mode: Mode
   setMode: (m: Mode) => void
   /** a state the demo is showing (lost lease, offline, …); undefined for the normal desk */
@@ -141,6 +144,7 @@ export function DeskProvider({
   showOutputPanel: () => void
   children: React.ReactNode
 }) {
+  const live = useLiveSession()
   const [sugg, setSugg] = useState<Sugg>('open')
   const fixed = sugg === 'accepted'
   const [tabs, setTabs] = useState(FIRST_TABS)
@@ -253,6 +257,7 @@ export function DeskProvider({
   }
 
   const api: DeskApi = {
+    live,
     mode,
     setMode,
     demo,

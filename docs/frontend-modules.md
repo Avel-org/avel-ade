@@ -66,7 +66,16 @@ The UI asks the shell once (`engine_info`, in `src/engine/connection.ts`) and ke
 the engine through `src/engine/client.ts`, an oRPC client typed from `@avel/engine-contract`, and checks on connect that
 the engine serves the contract it was built against. A failed call is read by `src/engine/errors.ts`: the UI decides
 on its `code` and offers Try again only when `retryable` says so, never on the message. Development runs the engine
-from source (`engine/src/main.ts --dev`). A release build runs the engine's own executable from beside the app's, so the installer waits for the engine.
+from source (`engine/src/main.ts --dev`).
+
+The desk follows the engine's current session live (`src/engine/live.ts`, through `useDesk().live`): the log from its
+first event, then each new one, folded in by type and in batches (one render per batch, so a long log replays
+quickly). It asks which session is open every few seconds, so one that opens or changes later is picked up, and an
+engine still starting is asked again. Payloads are read defensively until each type's schema joins the
+contract. It stops only when the engine answers with a contract code that says retrying can't help; anything else is
+the connection. A dropped stream resubscribes from the event after the last one received, so nothing is missed or repeated,
+and each event's `prev` is checked against the one before. So far the Log tab reads it; the rest of the desk moves over
+as the engine's write routes land. `src/test/fake-engine.ts` serves the real contract for tests. A release build runs the engine's own executable from beside the app's, so the installer waits for the engine.
 
 ## 4. Rules every module follows
 
