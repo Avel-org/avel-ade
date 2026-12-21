@@ -42,7 +42,7 @@ and the kernel's ids, clock, `Result` and logger. Lesson 1, the spike, is built 
 | 3   | settings            | 2                | Not built | 0, 2        |
 | 4   | fence               | 3                | Not built | 0, 2        |
 | 5   | workspace           | 3                | Not built | 0, 2, 4     |
-| 6   | The engine API      | 4 (first)        | Part A    | 2           |
+| 6   | The engine API      | 4 (first)        | Parts A–B | 2           |
 | 7   | agents              | 4                | Not built | 2, 4, 5, 6  |
 | 8   | approvals           | 4                | Not built | 2, 5, 6, 7  |
 | 9   | checks              | 5                | Not built | 2, 5        |
@@ -271,7 +271,7 @@ same connection.
 **Approach.** Schemas in `packages/engine-contract`; one error shape (`code`, `message`, `retryable`, `details`);
 listen on `127.0.0.1` only, with a port and token chosen at each start. Not a WebSocket: a browser can't send the
 token as a header on one, and a token in a URL ends up in logs. Built in three parts: the contract and the server's
-gates (A, done Dec 20), the session routes (B), and stand-ins for routes whose module isn't built yet (C).
+gates (A, done Dec 20), the session routes and live events (B, done Dec 21), and stand-ins for routes whose module isn't built yet (C).
 
 **Expected failures.**
 

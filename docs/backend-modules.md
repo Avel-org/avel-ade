@@ -371,9 +371,14 @@ encrypted relay (CR-64 rule 5); until then nothing listens beyond this machine.
 - **The database** is `engine.sqlite` in the OS's app-data folder (`%APPDATA%\avel-ade`, `~/Library/Application
 Support/avel-ade`, `$XDG_DATA_HOME/avel-ade`), or `--data-dir` for development and tests. Not secret, so it's an
   argument.
-- **Next:** part B, the session routes and a demo database seeded through `sessions.append`; part C, stand-ins behind
-  the contract for routes whose module isn't built (`module.list`, `module.open`, `lease.setMode`,
-  `missions.modules`, `dispatch.list`), each listed by a test until its module replaces it.
+- **Part B, built Dec 21:** `session.current`, `session.get`, `session.log` (pages of up to 1,000) and
+  `session.subscribe`. The stream sends the log from `fromSeq`, then each new event; each event's id on the stream is
+  its `seq`, so a client that reconnects with Last-Event-ID carries on with no gap or repeat. Events carry their hash
+  and `prev`, with `at` as an ISO instant, so the UI can check the chain it received. Payloads are open records for
+  now; each type's schema joins the contract with the module that writes it. `npm run db:demo` writes a demo session
+  (M4 in Pair, Iyo driving) through `sessions.append` into `engine/.data/engine.sqlite`.
+- **Next:** part C, stand-ins behind the contract for routes whose module isn't built (`module.list`, `module.open`,
+  `lease.setMode`, `missions.modules`, `dispatch.list`), each listed by a test until its module replaces it.
 
 ## 7. Testing
 

@@ -169,6 +169,7 @@ describe('the server', () => {
 
   it('turns a bug into INTERNAL: the UI gets the code, the log gets the cause', async () => {
     const broken = os.router({
+      ...router,
       engine: {
         health: os.engine.health.handler(() => {
           throw new Error('SELECT secret_column FROM somewhere')
