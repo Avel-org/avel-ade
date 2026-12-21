@@ -364,8 +364,8 @@ encrypted relay (CR-64 rule 5); until then nothing listens beyond this machine.
   the token, compared in constant time. A preflight needs only the app's origin.
 - **One error shape.** The contract's catalog lists every code with its status; a route's error is an oRPC error with
   that `code` and `message`, and `retryable` and `details` in its `data`. A validation failure is `BAD_INPUT` with the
-  issues; anything else a route throws is `INTERNAL`, its cause written to the log only. A test checks every
-  `appError` code in the engine is in the catalog.
+  issues; anything else a route throws is `INTERNAL`, its cause written to the log only. A body that can't be read is
+  `BAD_INPUT` too. `appError` takes only the catalog's codes, so the compiler checks every error a module returns.
 - **The shell's contract** is the stand-in's (`scripts/engine-stand-in.ts`): tokens in one JSON line on stdin, the
   port in one JSON line on stdout, exit when stdin closes. `GET /health` stays, answering what `engine.health` does.
 - **The database** is `engine.sqlite` in the OS's app-data folder (`%APPDATA%\avel-ade`, `~/Library/Application

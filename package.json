@@ -23,7 +23,7 @@
     "glass": "node scripts/glass/table.ts",
     "db:dev": "npm run db:dev -w engine --",
     "db:schema": "npm run db:schema -w engine",
-    "engine": "npm run start -w engine --"
+    "engine": "node engine/src/main.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",

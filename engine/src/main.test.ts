@@ -1,7 +1,7 @@
 // The contract with the shell (main.ts): one JSON line in, one JSON line out, tokens only on stdin and never echoed,
 // and the engine gone when stdin closes. The process tests run the real entry point, as the shell does.
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import { existsSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -52,12 +52,23 @@ describe('defaultDataDir', () => {
 
 describe('the engine process', () => {
   const started: ChildProcessWithoutNullStreams[] = []
-  afterEach(() => {
-    for (const child of started.splice(0)) if (child.exitCode === null) child.kill()
+  const dirs: string[] = []
+  afterEach(async () => {
+    await Promise.all(
+      started
+        .splice(0)
+        .map((child) =>
+          child.exitCode === null && child.signalCode === null
+            ? new Promise((done) => child.once('exit', done).kill())
+            : undefined,
+        ),
+    )
+    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
   })
 
   function start(args: string[] = []) {
     const dataDir = mkdtempSync(join(tmpdir(), 'avel-engine-'))
+    dirs.push(dataDir)
     const child = spawn(process.execPath, [MAIN, '--data-dir', dataDir, ...args], { stdio: 'pipe' })
     started.push(child)
     let stdout = ''
@@ -94,6 +105,12 @@ describe('the engine process', () => {
       expect(stdout).not.toContain(token)
       expect(stderr).not.toContain(token)
     }
+  })
+
+  it('stops when stdin closes while it is still starting, so it never outlives the shell', async () => {
+    const engine = start()
+    engine.child.stdin.end(`${JSON.stringify({ apiToken: API_TOKEN, factoryToken: null })}\n`)
+    expect(await engine.exited).toBe(0)
   })
 
   it('exits with 2 on a bad first line, without repeating it', async () => {

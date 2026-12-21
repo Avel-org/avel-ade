@@ -11,8 +11,8 @@ import type { AddressInfo } from 'node:net'
 import { createRouterClient } from '@orpc/server'
 import { RPCHandler } from '@orpc/server/node'
 import type { Logger } from '../kernel/logger.ts'
-import { toContractError } from './errors.ts'
-import { router as engineRouter, type ApiContext, type Router } from './router.ts'
+import { toContractError, toRequestError } from './errors.ts'
+import type { ApiContext, Router } from './router.ts'
 
 /** The app's own origins: Tauri's webview on macOS and Linux, and on Windows. */
 export const APP_ORIGINS = ['tauri://localhost', 'http://tauri.localhost', 'https://tauri.localhost'] as const
@@ -21,13 +21,11 @@ export const DEV_ORIGINS = ['http://localhost:1420'] as const
 
 export type ServerOptions = {
   readonly apiToken: string
+  /** The routes: the engine's `router`, or a test's own built from the same contract. */
+  readonly router: Router
   readonly context: ApiContext
   readonly origins: readonly string[]
   readonly log: Logger
-  /** The routes. Tests pass their own, built from the same contract; the engine uses `router`. */
-  readonly router?: Router
-  /** 0 lets the system pick, which is what the engine does. */
-  readonly port?: number
 }
 
 export type RunningServer = {
@@ -39,70 +37,87 @@ export type RunningServer = {
 const digest = (text: string) => createHash('sha256').update(text).digest()
 
 export function startServer(options: ServerOptions): Promise<RunningServer> {
+  const { router, context, log } = options
   const expected = digest(`Bearer ${options.apiToken}`)
   const origins = new Set(options.origins)
-  const router = options.router ?? engineRouter
+
+  // Around a route: whatever it throws becomes a contract error, and a bug is logged with the route's name.
+  const routeErrors = async ({ next, path }: { next: () => Promise<unknown>; path: readonly string[] }) => {
+    try {
+      return await next()
+    } catch (thrown) {
+      throw toContractError(thrown, (bug) =>
+        log.error('a route failed', {
+          route: path.join('.'),
+          error: bug instanceof Error ? (bug.stack ?? bug.message) : String(bug),
+        }),
+      )
+    }
+  }
   const handler = new RPCHandler(router, {
-    clientInterceptors: [
-      async ({ next, path }) => {
+    // Outside the route: decoding the request happens here, before any route runs.
+    interceptors: [
+      async ({ next }) => {
         try {
           return await next()
         } catch (thrown) {
-          throw toContractError(thrown, (bug) =>
-            options.log.error('a route failed', {
-              route: path.join('.'),
-              error: bug instanceof Error ? (bug.stack ?? bug.message) : String(bug),
-            }),
+          // Only the error's kind: a parser's message quotes the body, and a body can hold anything.
+          throw toRequestError(thrown, (other) =>
+            log.warn('a request could not be read', { error: other instanceof Error ? other.name : typeof other }),
           )
         }
       },
     ],
+    clientInterceptors: [routeErrors],
   })
-  const local = createRouterClient(router, { context: options.context })
-  let port = 0
+  // GET /health goes through the same routes and the same error handling, without oRPC's wire format.
+  const local = createRouterClient(router, { context, interceptors: [routeErrors] })
+  let host = ''
 
-  const refuse = (res: ServerResponse, status: number) => void res.writeHead(status).end()
+  const send = (res: ServerResponse, status: number) => void res.writeHead(status).end()
 
   async function onRequest(req: IncomingMessage, res: ServerResponse) {
-    if (req.headers.host !== `127.0.0.1:${port}`) return refuse(res, 403)
+    if (req.headers.host !== host) return send(res, 403)
     const origin = req.headers.origin
     if (origin !== undefined) {
-      if (!origins.has(origin)) return refuse(res, 403)
+      if (!origins.has(origin)) return send(res, 403)
       res.setHeader('Access-Control-Allow-Origin', origin)
       res.setHeader('Vary', 'Origin')
     }
     if (req.method === 'OPTIONS') {
-      if (origin === undefined) return refuse(res, 403)
+      if (origin === undefined) return send(res, 403)
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST')
       res.setHeader('Access-Control-Allow-Headers', 'authorization, content-type, last-event-id')
       res.setHeader('Access-Control-Max-Age', '600')
-      return refuse(res, 204)
+      return send(res, 204)
     }
     const given = req.headers.authorization
-    if (given === undefined || !timingSafeEqual(digest(given), expected)) return refuse(res, 401)
+    if (given === undefined || !timingSafeEqual(digest(given), expected)) return send(res, 401)
 
     if (req.method === 'GET' && req.url === '/health') {
       const health = await local.engine.health()
       res.writeHead(200, { 'content-type': 'application/json' })
       return void res.end(JSON.stringify(health))
     }
-    const { matched } = await handler.handle(req, res, { prefix: '/rpc', context: options.context })
-    if (!matched) refuse(res, 404)
+    const { matched } = await handler.handle(req, res, { prefix: '/rpc', context })
+    if (!matched) send(res, 404)
   }
 
   const server = createServer((req, res) => {
     onRequest(req, res).catch((error: unknown) => {
-      // Only reachable if the server itself fails, outside any route: a bare 500, the cause in the log only.
-      options.log.error('a request failed', { error: error instanceof Error ? error.message : String(error) })
-      if (!res.headersSent) refuse(res, 500)
+      // Reached only by a failure outside oRPC (GET /health's route error, or the server itself): a bare 500, the
+      // cause in the log only.
+      log.error('a request failed', { error: error instanceof Error ? error.message : String(error) })
+      if (!res.headersSent) send(res, 500)
       else res.destroy()
     })
   })
 
   return new Promise((resolve, reject) => {
     server.once('error', reject)
-    server.listen(options.port ?? 0, '127.0.0.1', () => {
-      port = (server.address() as AddressInfo).port
+    server.listen(0, '127.0.0.1', () => {
+      const port = (server.address() as AddressInfo).port
+      host = `127.0.0.1:${port}`
       resolve({
         port,
         server,
